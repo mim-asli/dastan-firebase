@@ -16,7 +16,7 @@ import { useGameContext } from '@/context/game-context';
 // Wrapper components to provide context data to panels
 const VitalsTab = () => {
     const { gameState } = useGameContext();
-    return <PlayerHud playerState={gameState!.playerState} activeEffects={gameState!.activeEffects} isCombat={gameState!.isCombat} />;
+    return <PlayerHud playerState={gameState!.playerState} activeEffects={gameState!.activeEffects!} isCombat={!!gameState!.isCombat} />;
 };
 
 const InventoryTab = () => {
@@ -78,7 +78,7 @@ export const tabsConfig: TabConfig[] = [
         label: "مبارزه", 
         icon: Swords, 
         component: CombatTab, 
-        condition: (state) => state.isCombat 
+        condition: (state) => !!state.isCombat 
     },
     { 
         value: "vitals", 
@@ -137,5 +137,3 @@ export const tabsConfig: TabConfig[] = [
         condition: () => true 
     },
 ];
-
-    

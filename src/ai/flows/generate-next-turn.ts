@@ -13,7 +13,7 @@ import type { GenerateNextTurnInput, GenerateNextTurnOutput } from '@/lib/types'
 import { generateNextTurnPrompt } from '../prompts/generate-next-turn-prompt';
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
-import { PlayerStateSchema, WorldStateSchema, ActiveEffectSchema, EnemySchema } from '@/lib/types';
+import { PlayerStateSchema, WorldStateSchema, ActiveEffectSchema, EnemySchema } from '@/lib/schemas';
 
 // Re-defining schemas here to use in the flow definition.
 // This doesn't affect the prompt itself but is needed for ai.defineFlow.

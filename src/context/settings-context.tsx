@@ -113,8 +113,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return newSettings;
     });
     
-    return nextKey?.value;
-  }, [setSettings]);
+    // This is the fix: return the value from the *original* state, not the revoked proxy
+    const originalNextKey = settings.geminiApiKeys.find(k => k.id === nextKey?.id);
+    return originalNextKey?.value;
+  }, [settings, setSettings]);
 
 
   const value = {

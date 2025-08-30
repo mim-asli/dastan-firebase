@@ -4,7 +4,7 @@
 import { useCallback } from "react";
 import { generateNextTurn } from "@/ai/flows/generate-next-turn";
 import { manageCombatScenario } from "@/ai/flows/manage-combat-scenario";
-import type { GameState, GenerateNextTurnOutput, ManageCombatScenarioOutput } from "@/lib/types";
+import type { GameState, GenerateNextTurnInput, GenerateNextTurnOutput, ManageCombatScenarioInput, ManageCombatScenarioOutput } from "@/lib/types";
 import { useToast } from "./use-toast";
 import { useSettingsContext } from "@/context/settings-context";
 import {type GenkitErrorCode, type GenkitError} from 'genkit';
@@ -44,58 +44,63 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
         const executeAI = async <T,U>(
             flow: (input: T & { apiKey?: string }) => Promise<U>,
             input: T, 
-            maxRetries = settings.geminiApiKeys.length
+            maxRetries = settings.geminiApiKeys.length > 0 ? settings.geminiApiKeys.length : 1
         ): Promise<U> => {
             
             let attempts = 0;
-            let currentApiKeyId: string | undefined;
+            let lastError: any = new Error("Failed to execute AI flow.");
 
             while(attempts < maxRetries) {
-                const availableKeys = settings.geminiApiKeys.filter(
-                    k => k.enabled && k.status !== 'invalid' && k.status !== 'quota_exceeded'
-                );
-
-                if (availableKeys.length === 0) {
-                    throw new Error("No valid, enabled Gemini API keys are available.");
+                // Get the next available API key. The manager handles cycling.
+                const apiKeyToUse = setAndCycleApiKey();
+                
+                // If all keys have been cycled through and none are valid, throw.
+                if (!apiKeyToUse && attempts > 0) {
+                    throw new Error("All API keys have exceeded their quota or are invalid.");
                 }
                 
-                const keyToUse = availableKeys[0];
-                currentApiKeyId = keyToUse.id;
+                if (!apiKeyToUse && settings.geminiApiKeys.length > 0) {
+                    throw new Error("No valid, enabled Gemini API keys are available.");
+                }
 
                 try {
-                    return await flow({...input, apiKey: keyToUse.value });
+                    // Pass the selected key explicitly to the flow
+                    return await flow({...input, apiKey: apiKeyToUse });
                 } catch (e) {
                     const err = e as GenkitError;
                     const cause = err.cause as any;
+                    lastError = err;
 
+                    // Check for quota-related errors to trigger a retry with the next key
                     if ((err.code === ('unavailable' as GenkitErrorCode) || 
                          err.code === ('resourceExhausted' as GenkitErrorCode) ||
                          (cause?.status === 429))
                     ) {
                         attempts++;
-                        setAndCycleApiKey(currentApiKeyId); // Mark the key as bad
-                        if(attempts >= maxRetries) {
-                            throw new Error("All API keys have exceeded their quota.");
-                        }
+                        // The `setAndCycleApiKey` called at the start of the loop
+                        // has already prepared the next key. We just continue the loop.
+                        continue;
                     } else {
                         // For non-quota errors, we don't retry.
                         throw err;
                     }
                 }
             }
-            throw new Error("Failed to get a response from the AI after multiple attempts.");
+            // If the loop finishes, it means all retries failed.
+            throw lastError;
         }
 
 
         try {
             let nextState;
             if (currentState.isCombat) {
-                const combatResult = await executeAI<ManageCombatScenarioOutput, ManageCombatScenarioOutput>(manageCombatScenario, {
+                const combatInput: ManageCombatScenarioInput = {
                     playerAction,
                     playerState: currentState.playerState,
                     enemies: currentState.enemies || [],
                     combatLog: currentState.story.slice(-5),
-                });
+                };
+                const combatResult = await executeAI<ManageCombatScenarioInput, ManageCombatScenarioOutput>(manageCombatScenario, combatInput);
 
                 const { turnNarration, updatedPlayerState, updatedEnemies, choices, isCombatOver, rewards } = combatResult;
 
@@ -124,12 +129,13 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
 
             } else {
                 const gameStateForAI = JSON.stringify(currentState);
-                const nextTurn = await executeAI<GenerateNextTurnInput, GenerateNextTurnOutput>(generateNextTurn, {
+                const nextTurnInput: GenerateNextTurnInput = {
                     gameState: gameStateForAI,
                     playerAction,
                     difficulty: currentState.difficulty,
                     gmPersonality: currentState.gmPersonality,
-                });
+                };
+                const nextTurn = await executeAI<GenerateNextTurnInput, GenerateNextTurnOutput>(generateNextTurn, nextTurnInput);
 
                 if (nextTurn.imagePrompt) {
                     onImagePrompt(nextTurn.imagePrompt);

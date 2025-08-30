@@ -3,7 +3,7 @@
 
 import { useCallback } from "react";
 import { craftItem } from "@/ai/flows/craft-item-flow";
-import type { GameState, CraftItemOutput } from "@/lib/types";
+import type { GameState, CraftItemOutput, CraftItemInput } from "@/lib/types";
 import { useToast } from "./use-toast";
 import { useSettingsContext } from "@/context/settings-context";
 
@@ -30,10 +30,13 @@ export function useCraftingHandler({ gameState, setIsLoading, onStateUpdate }: U
         }
         const apiKey = availableKeys[0].value;
 
-
-        const result: CraftItemOutput = await craftItem({
+        const craftInput: CraftItemInput = {
             ingredients,
             playerSkills: gameState.skills,
+        };
+
+        const result: CraftItemOutput = await craftItem({
+            ...craftInput,
             apiKey: apiKey,
         });
 

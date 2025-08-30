@@ -3,7 +3,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
-import { PlayerStateSchema, EnemySchema } from '@/lib/types';
+import { PlayerStateSchema, EnemySchema } from '@/lib/schemas';
 
 // Schemas for manageCombatScenarioFlow
 const ManageCombatScenarioInputSchema = z.object({

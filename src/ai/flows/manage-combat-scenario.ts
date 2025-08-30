@@ -11,7 +11,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
-import { PlayerStateSchema, EnemySchema } from '@/lib/types';
+import { PlayerStateSchema, EnemySchema } from '@/lib/schemas';
 import type { ManageCombatScenarioInput, ManageCombatScenarioOutput } from '@/lib/types';
 import { manageCombatScenarioPrompt } from '../prompts/manage-combat-scenario-prompt';
 
