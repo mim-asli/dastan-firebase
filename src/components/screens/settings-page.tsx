@@ -8,7 +8,7 @@ import { useSettingsContext } from "@/context/settings-context";
 import { ThemeSettings } from "@/components/settings/theme-settings";
 import { ImageGenerationSettings } from "@/components/settings/image-generation-settings";
 import { GeminiApiKeys } from "@/components/settings/gemini-api-keys";
-import { HuggingFaceSettings } from "@/components/settings/huggingface-settings";
+import { DeepseekSettings } from "@/components/settings/deepseek-settings";
 import { LocalLlmSettings } from "@/components/settings/local-llm-settings";
 
 export function SettingsPage() {
@@ -43,7 +43,7 @@ export function SettingsPage() {
           <ThemeSettings />
           <ImageGenerationSettings />
           <GeminiApiKeys />
-          <HuggingFaceSettings />
+          <DeepseekSettings />
           <LocalLlmSettings />
         </main>
       </div>
