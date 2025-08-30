@@ -169,10 +169,19 @@ export type DeepseekSettings = {
   endpoint: string;
 }
 
+export type AvalAiSettings = {
+  enabled: boolean;
+  apiKey: string;
+  prioritize: boolean;
+  endpoint: string;
+}
+
+
 export type AppSettings = {
   theme: 'dark' | 'light';
   generateImages: boolean;
   geminiApiKeys: ApiKey[];
   localLlm: LocalLlmSettings;
   deepseek: DeepseekSettings;
+  avalAi: AvalAiSettings;
 };

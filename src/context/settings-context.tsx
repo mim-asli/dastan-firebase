@@ -22,6 +22,12 @@ export const defaultSettings: AppSettings = {
     modelId: 'deepseek-chat',
     prioritize: false,
     endpoint: 'https://api.deepseek.com/chat/completions'
+  },
+  avalAi: {
+    enabled: false,
+    apiKey: '',
+    prioritize: false,
+    endpoint: 'https://api.avalai.ir/v1/chat/completions'
   }
 };
 
@@ -49,6 +55,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             ...parsed,
             localLlm: {...defaultSettings.localLlm, ...parsed.localLlm},
             deepseek: {...defaultSettings.deepseek, ...parsed.deepseek},
+            avalAi: {...defaultSettings.avalAi, ...parsed.avalAi},
             // Reset status on load to re-validate if needed
             geminiApiKeys: (parsed.geminiApiKeys || []).map((k: ApiKey) => ({...k, status: k.status === 'valid' ? 'unchecked' : k.status}))
         };
