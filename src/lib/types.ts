@@ -185,10 +185,19 @@ export type LocalLlmSettings = {
   prioritize: boolean;
 };
 
+export type DeepseekSettings = {
+  enabled: boolean;
+  apiKey: string;
+  modelId: string;
+  prioritize: boolean;
+  endpoint: string;
+}
+
 export type AppSettings = {
   theme: 'dark' | 'light';
   generateImages: boolean;
   geminiApiKeys: ApiKey[];
   huggingFace: HuggingFaceSettings;
   localLlm: LocalLlmSettings;
+  deepseek: DeepseekSettings;
 };

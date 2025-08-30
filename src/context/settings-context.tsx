@@ -22,6 +22,13 @@ export const defaultSettings: AppSettings = {
     endpoint: 'http://127.0.0.1:11434',
     prioritize: false,
   },
+  deepseek: {
+    enabled: false,
+    apiKey: '',
+    modelId: 'deepseek-chat',
+    prioritize: false,
+    endpoint: 'https://api.deepseek.com/chat/completions'
+  }
 };
 
 interface SettingsContextType {
@@ -48,6 +55,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             ...parsed,
             huggingFace: {...defaultSettings.huggingFace, ...parsed.huggingFace},
             localLlm: {...defaultSettings.localLlm, ...parsed.localLlm},
+            deepseek: {...defaultSettings.deepseek, ...parsed.deepseek},
             geminiApiKeys: (parsed.geminiApiKeys || []).map((k: ApiKey) => ({...k, status: k.status === 'valid' ? 'unchecked' : k.status}))
         };
         setSettings(mergedSettings);
@@ -85,35 +93,28 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [updateSettings]);
   
   const setAndCycleApiKey = useCallback((keyToDisableId?: string): string | undefined => {
-    // This function now has two jobs:
-    // 1. Mark the specified key (if any) as having a quota issue.
-    // 2. Find the *next* valid key to be used for the subsequent attempt.
+    let nextKey: ApiKey | undefined;
 
-    // Perform the state update to mark the key as disabled.
-    if (keyToDisableId) {
-        updateSettings(draft => {
-            const keyToUpdate = draft.geminiApiKeys.find(k => k.id === keyToDisableId);
-            if (keyToUpdate) {
-                keyToUpdate.status = 'quota_exceeded';
+    setSettings(currentSettings => {
+        const newSettings = produce(currentSettings, draft => {
+            if (keyToDisableId) {
+                const keyToUpdate = draft.geminiApiKeys.find(k => k.id === keyToDisableId);
+                if (keyToUpdate) {
+                    keyToUpdate.status = 'quota_exceeded';
+                }
             }
         });
-    }
-
-    // Return the *current* list of keys, filtered to find the next valid one.
-    // This needs to be done on the freshest state.
-    // We use a functional update with `setSettings` to get the most recent state.
-    let nextKey: ApiKey | undefined;
-    setSettings(currentSettings => {
-        const availableKeys = currentSettings.geminiApiKeys.filter(
+        
+        const availableKeys = newSettings.geminiApiKeys.filter(
             k => k.enabled && k.status !== 'invalid' && k.status !== 'quota_exceeded'
         );
         nextKey = availableKeys[0];
-        return currentSettings; // No change in this update, just for reading latest state.
+        
+        return newSettings;
     });
     
     return nextKey?.value;
-
-  }, [updateSettings]);
+  }, [setSettings]);
 
 
   const value = {
