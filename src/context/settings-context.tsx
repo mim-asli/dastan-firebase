@@ -30,7 +30,6 @@ interface SettingsContextType {
     isLoaded: boolean;
     updateSettings: (updater: (draft: AppSettings) => void) => void;
     setApiKeyStatus: (id: string, status: ApiKey['status']) => void;
-    setAndCycleApiKey: (keyToDisableId?: string) => string | undefined;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -87,45 +86,12 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, [updateSettings]);
   
-  const setAndCycleApiKey = useCallback((keyToDisableId?: string): string | undefined => {
-    let nextKeyToReturn: string | undefined;
-
-    // This function needs to both update state and find the next key.
-    // It's tricky because state updates are async. We'll find the next key based on
-    // what the state *will be*.
-    setSettings(currentSettings => {
-        let keyToDisable: ApiKey | undefined;
-        if (keyToDisableId) {
-           keyToDisable = currentSettings.geminiApiKeys.find(k => k.id === keyToDisableId);
-        }
-
-        // Find the next available key based on the current state, but considering the key to disable.
-        const availableKeys = currentSettings.geminiApiKeys.filter(
-            k => k.enabled && k.status !== 'invalid' && k.status !== 'quota_exceeded' && k.id !== keyToDisableId
-        );
-        nextKeyToReturn = availableKeys[0]?.value;
-        
-        // Now, produce the new state.
-        return produce(currentSettings, draft => {
-            if (keyToDisableId) {
-                const keyToUpdate = draft.geminiApiKeys.find(k => k.id === keyToDisableId);
-                if (keyToUpdate) {
-                    keyToUpdate.status = 'quota_exceeded';
-                }
-            }
-        });
-    });
-
-    return nextKeyToReturn;
-  }, []);
-
 
   const value = {
       settings,
       isLoaded,
       updateSettings,
       setApiKeyStatus,
-      setAndCycleApiKey,
   }
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
