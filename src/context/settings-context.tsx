@@ -44,16 +44,15 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const storedSettings = localStorage.getItem(SETTINGS_KEY);
       if (storedSettings) {
         const parsed = JSON.parse(storedSettings);
+        // Deep merge to prevent new default fields from being overwritten by old stored settings
         const mergedSettings = {
             ...defaultSettings,
             ...parsed,
             localLlm: {...defaultSettings.localLlm, ...parsed.localLlm},
             deepseek: {...defaultSettings.deepseek, ...parsed.deepseek},
+            // Reset status on load to re-validate if needed
             geminiApiKeys: (parsed.geminiApiKeys || []).map((k: ApiKey) => ({...k, status: k.status === 'valid' ? 'unchecked' : k.status}))
         };
-        // This is a migration step to remove old settings.
-        delete (mergedSettings as any).huggingFace;
-
         setSettings(mergedSettings);
       } else {
         setSettings(defaultSettings);
@@ -89,10 +88,25 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [updateSettings]);
   
   const setAndCycleApiKey = useCallback((keyToDisableId?: string): string | undefined => {
-    let nextKey: ApiKey | undefined;
+    let nextKeyToReturn: string | undefined;
 
+    // This function needs to both update state and find the next key.
+    // It's tricky because state updates are async. We'll find the next key based on
+    // what the state *will be*.
     setSettings(currentSettings => {
-        const newSettings = produce(currentSettings, draft => {
+        let keyToDisable: ApiKey | undefined;
+        if (keyToDisableId) {
+           keyToDisable = currentSettings.geminiApiKeys.find(k => k.id === keyToDisableId);
+        }
+
+        // Find the next available key based on the current state, but considering the key to disable.
+        const availableKeys = currentSettings.geminiApiKeys.filter(
+            k => k.enabled && k.status !== 'invalid' && k.status !== 'quota_exceeded' && k.id !== keyToDisableId
+        );
+        nextKeyToReturn = availableKeys[0]?.value;
+        
+        // Now, produce the new state.
+        return produce(currentSettings, draft => {
             if (keyToDisableId) {
                 const keyToUpdate = draft.geminiApiKeys.find(k => k.id === keyToDisableId);
                 if (keyToUpdate) {
@@ -100,19 +114,9 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
                 }
             }
         });
-        
-        const availableKeys = newSettings.geminiApiKeys.filter(
-            k => k.enabled && k.status !== 'invalid' && k.status !== 'quota_exceeded'
-        );
-        nextKey = availableKeys[0];
-        
-        return newSettings;
     });
 
-    if (nextKey) {
-      return nextKey.value;
-    }
-    return undefined;
+    return nextKeyToReturn;
   }, []);
 
 

@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 const TestDeepseekInputSchema = z.object({
   apiKey: z.string(),
-  endpoint: z.string().url(),
+  endpoint: z.string(), // Removed .url() to allow for custom validation
 });
 
 const TestDeepseekOutputSchema = z.object({
@@ -33,10 +33,12 @@ const testDeepseekApiKeyFlow = ai.defineFlow(
   },
   async ({ apiKey, endpoint }) => {
     try {
-      // The user should provide the full chat completions endpoint.
-      const testEndpoint = endpoint;
-
-      const response = await fetch(testEndpoint, {
+      // Validate the endpoint URL before making a request
+      if (!endpoint.startsWith('https://')) {
+        return { status: 'invalid', error: 'آدرس Endpoint باید با "https://" شروع شود.' };
+      }
+      
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${apiKey}`,
@@ -51,7 +53,6 @@ const testDeepseekApiKeyFlow = ai.defineFlow(
       });
 
       if (response.ok) {
-        // We could optionally check if the response body contains expected content
         const result = await response.json();
         if (result.choices && result.choices.length > 0) {
             return { status: 'valid' };
@@ -60,11 +61,17 @@ const testDeepseekApiKeyFlow = ai.defineFlow(
         }
       } else {
         const errorBody = await response.text();
-        return { status: 'invalid', error: `سرور با وضعیت ${response.status} پاسخ داد: ${errorBody}` };
+        let friendlyError = `سرور با وضعیت ${response.status} پاسخ داد: ${errorBody}`;
+        if (response.status === 401) {
+            friendlyError = "کلید API نامعتبر است. (خطای 401)";
+        } else if (response.status === 402) {
+            friendlyError = "اعتبار حساب DeepSeek شما کافی نیست. لطفاً حساب خود را بررسی کنید. (خطای 402)";
+        }
+        return { status: 'invalid', error: friendlyError };
       }
     } catch (e: any) {
       // Catches network errors, invalid URLs, etc.
-      return { status: 'invalid', error: e.message || 'یک خطای ناشناخته رخ داد' };
+      return { status: 'invalid', error: e.message || 'یک خطای ناشناخته رخ داد. آدرس Endpoint را بررسی کنید.' };
     }
   }
 );
