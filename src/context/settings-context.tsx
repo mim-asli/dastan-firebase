@@ -21,7 +21,7 @@ export const defaultSettings: AppSettings = {
     apiKey: '',
     modelId: 'deepseek-chat',
     prioritize: false,
-    endpoint: 'https://api.deepseek.com/v1/chat/completions'
+    endpoint: 'https://api.deepseek.com/chat/completions'
   }
 };
 
