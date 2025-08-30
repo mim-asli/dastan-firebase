@@ -33,24 +33,37 @@ const testDeepseekApiKeyFlow = ai.defineFlow(
   },
   async ({ apiKey, endpoint }) => {
     try {
-      const response = await fetch(`${endpoint}/models`, {
-        method: 'GET',
+      // Use the chat completions endpoint for a more reliable test
+      const testEndpoint = new URL('/v1/chat/completions', endpoint).toString();
+
+      const response = await fetch(testEndpoint, {
+        method: 'POST',
         headers: {
           'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          model: "deepseek-chat", // Use a standard model for testing
+          messages: [{ role: "user", content: "Say 'hello'" }],
+          max_tokens: 5,
+        }),
       });
 
       if (response.ok) {
-        // We could optionally check if the response body contains expected models
-        return { status: 'valid' };
+        // We could optionally check if the response body contains expected content
+        const result = await response.json();
+        if (result.choices && result.choices.length > 0) {
+            return { status: 'valid' };
+        } else {
+            return { status: 'invalid', error: `پاسخ معتبر نبود: ${JSON.stringify(result)}` };
+        }
       } else {
         const errorBody = await response.text();
-        return { status: 'invalid', error: `Server responded with ${response.status}: ${errorBody}` };
+        return { status: 'invalid', error: `سرور با وضعیت ${response.status} پاسخ داد: ${errorBody}` };
       }
     } catch (e: any) {
       // Catches network errors, invalid URLs, etc.
-      return { status: 'invalid', error: e.message || 'An unknown error occurred' };
+      return { status: 'invalid', error: e.message || 'یک خطای ناشناخته رخ داد' };
     }
   }
 );

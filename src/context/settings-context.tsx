@@ -27,7 +27,7 @@ export const defaultSettings: AppSettings = {
     apiKey: '',
     modelId: 'deepseek-chat',
     prioritize: false,
-    endpoint: 'https://api.deepseek.com/chat/completions'
+    endpoint: 'https://api.deepseek.com'
   }
 };
 
@@ -116,7 +116,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     // This is the fix: return the value from the *original* state, not the revoked proxy
     const originalNextKey = settings.geminiApiKeys.find(k => k.id === nextKey?.id);
     return originalNextKey?.value;
-  }, [settings, setSettings]);
+  }, [settings]);
 
 
   const value = {
