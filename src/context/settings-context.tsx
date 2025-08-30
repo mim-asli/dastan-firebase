@@ -11,12 +11,6 @@ export const defaultSettings: AppSettings = {
   theme: 'dark',
   generateImages: false,
   geminiApiKeys: [],
-  huggingFace: {
-    enabled: false,
-    apiKey: '',
-    modelId: 'mistralai/Mistral-7B-Instruct-v0.2',
-    prioritize: false,
-  },
   localLlm: {
     enabled: false,
     endpoint: 'http://127.0.0.1:11434',
@@ -53,11 +47,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const mergedSettings = {
             ...defaultSettings,
             ...parsed,
-            huggingFace: {...defaultSettings.huggingFace, ...parsed.huggingFace},
             localLlm: {...defaultSettings.localLlm, ...parsed.localLlm},
             deepseek: {...defaultSettings.deepseek, ...parsed.deepseek},
             geminiApiKeys: (parsed.geminiApiKeys || []).map((k: ApiKey) => ({...k, status: k.status === 'valid' ? 'unchecked' : k.status}))
         };
+        // This is a migration step to remove old settings.
+        delete (mergedSettings as any).huggingFace;
+
         setSettings(mergedSettings);
       } else {
         setSettings(defaultSettings);
@@ -112,10 +108,12 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         
         return newSettings;
     });
-    
-    // This is the fix: return the value from the *original* state, not the revoked proxy
-    const originalNextKey = settings.geminiApiKeys.find(k => k.id === nextKey?.id);
-    return originalNextKey?.value;
+
+    if (nextKey) {
+        const originalNextKey = settings.geminiApiKeys.find(k => k.id === nextKey!.id);
+        return originalNextKey?.value;
+    }
+    return undefined;
   }, [settings]);
 
 

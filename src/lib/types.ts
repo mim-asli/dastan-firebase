@@ -155,13 +155,6 @@ export type ApiKey = {
   status?: 'valid' | 'invalid' | 'quota_exceeded' | 'unchecked';
 };
 
-export type HuggingFaceSettings = {
-  enabled: boolean;
-  apiKey: string;
-  modelId: string;
-  prioritize: boolean;
-};
-
 export type LocalLlmSettings = {
   enabled: boolean;
   endpoint: string;
@@ -180,7 +173,6 @@ export type AppSettings = {
   theme: 'dark' | 'light';
   generateImages: boolean;
   geminiApiKeys: ApiKey[];
-  huggingFace: HuggingFaceSettings;
   localLlm: LocalLlmSettings;
   deepseek: DeepseekSettings;
 };
