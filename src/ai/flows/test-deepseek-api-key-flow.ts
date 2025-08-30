@@ -33,8 +33,8 @@ const testDeepseekApiKeyFlow = ai.defineFlow(
   },
   async ({ apiKey, endpoint }) => {
     try {
-      // Use the chat completions endpoint for a more reliable test
-      const testEndpoint = new URL('/v1/chat/completions', endpoint).toString();
+      // The user should provide the full chat completions endpoint.
+      const testEndpoint = endpoint;
 
       const response = await fetch(testEndpoint, {
         method: 'POST',
@@ -46,6 +46,7 @@ const testDeepseekApiKeyFlow = ai.defineFlow(
           model: "deepseek-chat", // Use a standard model for testing
           messages: [{ role: "user", content: "Say 'hello'" }],
           max_tokens: 5,
+          stream: false, // Ensure we get a non-streamed response
         }),
       });
 

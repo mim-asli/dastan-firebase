@@ -21,7 +21,7 @@ export const defaultSettings: AppSettings = {
     apiKey: '',
     modelId: 'deepseek-chat',
     prioritize: false,
-    endpoint: 'https://api.deepseek.com'
+    endpoint: 'https://api.deepseek.com/v1/chat/completions'
   }
 };
 
@@ -110,11 +110,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
 
     if (nextKey) {
-        const originalNextKey = settings.geminiApiKeys.find(k => k.id === nextKey!.id);
-        return originalNextKey?.value;
+      return nextKey.value;
     }
     return undefined;
-  }, [settings]);
+  }, []);
 
 
   const value = {

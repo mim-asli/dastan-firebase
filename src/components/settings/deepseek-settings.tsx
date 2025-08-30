@@ -16,14 +16,25 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useToast } from '@/hooks/use-toast';
 
 type TestStatus = 'unchecked' | 'valid' | 'invalid' | 'testing';
 
 export function DeepseekSettings() {
     const { settings, updateSettings } = useSettingsContext();
     const [status, setStatus] = useState<TestStatus>('unchecked');
+    const { toast } = useToast();
 
     const handleTest = async () => {
+        if (!settings.deepseek.apiKey || !settings.deepseek.endpoint) {
+            toast({
+                variant: "destructive",
+                title: "اطلاعات ناقص",
+                description: "لطفاً کلید API و آدرس Endpoint را وارد کنید.",
+            });
+            return;
+        }
+
         setStatus('testing');
         try {
             const result = await testDeepseekApiKey({
@@ -31,9 +42,21 @@ export function DeepseekSettings() {
                 endpoint: settings.deepseek.endpoint,
             });
             setStatus(result.status);
-        } catch (error) {
+            if (result.status === 'invalid') {
+                toast({
+                    variant: "destructive",
+                    title: "تست ناموفق بود",
+                    description: result.error || "کلید API یا آدرس Endpoint نامعتبر است.",
+                });
+            }
+        } catch (error: any) {
             console.error("Failed to test Deepseek API key:", error);
             setStatus('invalid');
+            toast({
+                variant: "destructive",
+                title: "خطای تست",
+                description: error.message || "یک خطای ناشناخته در هنگام تست رخ داد.",
+            });
         }
     }
 
@@ -60,7 +83,7 @@ export function DeepseekSettings() {
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2"><Cpu className="w-6 h-6 text-primary"/>هوش مصنوعی DeepSeek (اختیاری)</CardTitle>
-                    <CardDescription>از مدل‌های زبان DeepSeek به عنوان جایگزین یا پشتیبان استفاده کنید.</CardDescription>
+                    <CardDescription>از مدل‌های زبان DeepSeek به عنوان جایگزین یا پشتیبان استفاده کنید. آدرس Endpoint معمولاً به `/v1/chat/completions` ختم می‌شود.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -75,7 +98,7 @@ export function DeepseekSettings() {
                             </div>
                             <div className="grid sm:grid-cols-3 gap-2 items-center">
                                 <Label htmlFor="ds-endpoint" className="sm:col-span-1">آدرس Endpoint</Label>
-                                <Input id="ds-endpoint" placeholder="https://api.deepseek.com/v1" className="sm:col-span-2" value={settings.deepseek.endpoint} onChange={(e) => updateSettings(draft => {draft.deepseek.endpoint = e.target.value; setStatus('unchecked');})} />
+                                <Input id="ds-endpoint" placeholder="https://api.deepseek.com/v1/chat/completions" className="sm:col-span-2" value={settings.deepseek.endpoint} onChange={(e) => updateSettings(draft => {draft.deepseek.endpoint = e.target.value; setStatus('unchecked');})} />
                             </div>
                             <div className="flex items-center justify-between">
                                 <Label htmlFor="ds-prioritize">اولویت‌بندی DeepSeek</Label>
@@ -88,7 +111,7 @@ export function DeepseekSettings() {
                                     </TooltipTrigger>
                                     <TooltipContent><p>{getStatusTooltip()}</p></TooltipContent>
                                 </Tooltip>
-                                <Button onClick={handleTest} variant="secondary" disabled={status === 'testing' || !settings.deepseek.apiKey}>تست اتصال</Button>
+                                <Button onClick={handleTest} variant="secondary" disabled={status === 'testing'}>تست اتصال</Button>
                             </div>
                         </>
                     )}
