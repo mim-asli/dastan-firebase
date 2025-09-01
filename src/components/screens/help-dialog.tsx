@@ -48,7 +48,6 @@ export function HelpDialog({ isOpen, onClose }: HelpDialogProps) {
                     - اقدام سفارشی خود را در کادر متن تایپ کرده و ارسال کنید (مثلاً: «به دنبال سرنخ روی میز می‌گردم»).
                     <br/>
                     - از طریق نوار کناری، وضعیت شخصیت، موجودی، مهارت‌ها و نقشه خود را بررسی کنید.
-                    </d>
                     </AccordionContent>
                 </AccordionItem>
                 <AccordionItem value="item-3">
