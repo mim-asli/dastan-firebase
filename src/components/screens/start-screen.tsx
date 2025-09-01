@@ -1,6 +1,7 @@
 
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import Link from 'next/link';
 import {
@@ -9,6 +10,7 @@ import {
   Settings,
   Trophy,
   AlertTriangle,
+  HelpCircle,
 } from "lucide-react";
 import {
   Tooltip,
@@ -16,6 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { HelpDialog } from "./help-dialog";
 
 interface StartScreenProps {
   apiKeyError?: string;
@@ -24,9 +27,11 @@ interface StartScreenProps {
 export function StartScreen({
   apiKeyError,
 }: StartScreenProps) {
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   return (
     <TooltipProvider>
+      <HelpDialog isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
       <div className="flex flex-col items-center justify-center min-h-screen bg-background text-foreground p-4 overflow-hidden">
         
         <div className="text-center mb-12">
@@ -64,6 +69,16 @@ export function StartScreen({
         </div>
 
         <div className="absolute bottom-4 right-4 flex gap-2">
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button variant="ghost" size="icon" onClick={() => setIsHelpOpen(true)}>
+                        <HelpCircle />
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>راهنما</p>
+                </TooltipContent>
+            </Tooltip>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Link href="/settings" passHref>
