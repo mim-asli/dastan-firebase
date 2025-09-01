@@ -6,20 +6,19 @@ import { generateNextTurn } from "@/ai/flows/generate-next-turn";
 import { manageCombatScenario } from "@/ai/flows/manage-combat-scenario";
 import type { GameState, GenerateNextTurnInput, GenerateNextTurnOutput, ManageCombatScenarioInput, ManageCombatScenarioOutput } from "@/lib/types";
 import { useToast } from "./use-toast";
-import { useSettingsContext } from "@/context/settings-context";
-import {type GenkitErrorCode, type GenkitError} from 'genkit';
+import { useModelSelector } from "./use-model-selector";
 
 export const PLAYER_ACTION_PREFIX = "> ";
 
 interface UseGameActionsProps {
   setIsLoading: (loading: boolean) => void;
-  onStateUpdate: (newState: GameState) => void;
+  onStateUpdate: (newState: GameState, isFinishedTurn: boolean) => void;
   onImagePrompt: (prompt: string) => void;
 }
 
 export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: UseGameActionsProps) {
     const { toast } = useToast();
-    const { settings, setAndCycleApiKey } = useSettingsContext();
+    const { execute } = useModelSelector();
 
     const handleGameOver = useCallback((state: GameState): GameState => {
         const finalState = { ...state, isGameOver: true, isLoading: false, choices: [] };
@@ -30,7 +29,8 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
     }, []);
     
     const processPlayerAction = useCallback(async (playerAction: string, currentState: GameState) => {
-        const formattedPlayerAction = `${PLAYER_ACTION_PREFIX}${playerAction}`;
+        const isInitialTurn = !currentState.gameStarted;
+        const formattedPlayerAction = isInitialTurn ? playerAction : `${PLAYER_ACTION_PREFIX}${playerAction}`;
         
         setIsLoading(true);
 
@@ -39,57 +39,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
              story: [...currentState.story, formattedPlayerAction],
              choices: []
         }
-        onStateUpdate(optimisticState);
-
-        const executeAI = async <T,U>(
-            flow: (input: T & { apiKey?: string }) => Promise<U>,
-            input: T, 
-            maxRetries = settings.geminiApiKeys.length > 0 ? settings.geminiApiKeys.length : 1
-        ): Promise<U> => {
-            
-            let attempts = 0;
-            let lastError: any = new Error("Failed to execute AI flow.");
-
-            while(attempts < maxRetries) {
-                // Get the next available API key. The manager handles cycling.
-                const apiKeyToUse = setAndCycleApiKey();
-                
-                // If all keys have been cycled through and none are valid, throw.
-                if (!apiKeyToUse && attempts > 0) {
-                    throw new Error("All API keys have exceeded their quota or are invalid.");
-                }
-                
-                if (!apiKeyToUse && settings.geminiApiKeys.length > 0) {
-                    throw new Error("No valid, enabled Gemini API keys are available.");
-                }
-
-                try {
-                    // Pass the selected key explicitly to the flow
-                    return await flow({...input, apiKey: apiKeyToUse });
-                } catch (e) {
-                    const err = e as GenkitError;
-                    const cause = err.cause as any;
-                    lastError = err;
-
-                    // Check for quota-related errors to trigger a retry with the next key
-                    if ((err.code === ('unavailable' as GenkitErrorCode) || 
-                         err.code === ('resourceExhausted' as GenkitErrorCode) ||
-                         (cause?.status === 429))
-                    ) {
-                        attempts++;
-                        // The `setAndCycleApiKey` called at the start of the loop
-                        // has already prepared the next key. We just continue the loop.
-                        continue;
-                    } else {
-                        // For non-quota errors, we don't retry.
-                        throw err;
-                    }
-                }
-            }
-            // If the loop finishes, it means all retries failed.
-            throw lastError;
-        }
-
+        onStateUpdate(optimisticState, false);
 
         try {
             let nextState;
@@ -100,11 +50,11 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                     enemies: currentState.enemies || [],
                     combatLog: currentState.story.slice(-5),
                 };
-                const combatResult = await executeAI<ManageCombatScenarioInput, ManageCombatScenarioOutput>(manageCombatScenario, combatInput);
+                const combatResult = await execute<ManageCombatScenarioInput, ManageCombatScenarioOutput>(manageCombatScenario, combatInput);
 
                 const { turnNarration, updatedPlayerState, updatedEnemies, choices, isCombatOver, rewards } = combatResult;
 
-                const newStory = [...currentState.story, formattedPlayerAction, turnNarration];
+                const newStory = [...optimisticState.story, turnNarration];
                 let newInventory = currentState.inventory;
 
                 if (isCombatOver) {
@@ -135,7 +85,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                     difficulty: currentState.difficulty,
                     gmPersonality: currentState.gmPersonality,
                 };
-                const nextTurn = await executeAI<GenerateNextTurnInput, GenerateNextTurnOutput>(generateNextTurn, nextTurnInput);
+                const nextTurn = await execute<GenerateNextTurnInput, GenerateNextTurnOutput>(generateNextTurn, nextTurnInput);
 
                 if (nextTurn.imagePrompt) {
                     onImagePrompt(nextTurn.imagePrompt);
@@ -150,7 +100,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                 nextState = {
                     ...currentState,
                     ...restOfNextTurn,
-                    story: [...currentState.story, formattedPlayerAction, newStory],
+                    story: [isInitialTurn ? newStory : [...optimisticState.story, newStory]].flat(),
                     gameStarted: true,
                 };
             }
@@ -159,28 +109,26 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                 nextState = handleGameOver(nextState);
             }
             
-            onStateUpdate({...nextState, isLoading: false});
+            onStateUpdate({...nextState, isLoading: false}, true);
 
         } catch (error: any) {
             console.error("Error processing player action:", error);
             
-            let description = "عملیات با خطا مواجه شد. لطفاً یک اقدام متفاوت را امتحان کنید.";
-            if (error.message.includes("No valid, enabled Gemini API keys are available")) {
-                description = "هیچ کلید API معتبری یافت نشد. لطفاً کلیدهای خود را در صفحه تنظیمات بررسی کنید یا یک کلید جدید اضافه کنید."
-            } else if (error.message.includes("All API keys have exceeded their quota")) {
-                description = "سهمیه تمام کلیدهای API شما تمام شده است. لطفاً کلید جدیدی اضافه کنید یا بعداً دوباره تلاش کنید."
-            }
-
+            let description = error.message || "یک خطای ناشناخته در هنگام پردازش اقدام شما رخ داد. لطفاً دوباره تلاش کنید.";
+             if (error.message.includes("No model available")) {
+                 description = "هیچ مدل هوش مصنوعی برای پردازش درخواست شما در دسترس نیست. لطفاً تنظیمات را بررسی کنید."
+             }
+            
             toast({
                 variant: "destructive",
                 title: "خطای هوش مصنوعی",
                 description,
             });
-            onStateUpdate({...currentState, isLoading: false});
+            onStateUpdate({...currentState, isLoading: false}, false);
         } finally {
             setIsLoading(false);
         }
-    }, [setIsLoading, onStateUpdate, onImagePrompt, toast, handleGameOver, settings.geminiApiKeys, setAndCycleApiKey]);
+    }, [setIsLoading, onStateUpdate, onImagePrompt, toast, handleGameOver, execute]);
 
     return { processPlayerAction };
 }

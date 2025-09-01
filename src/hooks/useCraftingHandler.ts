@@ -5,40 +5,32 @@ import { useCallback } from "react";
 import { craftItem } from "@/ai/flows/craft-item-flow";
 import type { GameState, CraftItemOutput, CraftItemInput } from "@/lib/types";
 import { useToast } from "./use-toast";
-import { useSettingsContext } from "@/context/settings-context";
+import { useModelSelector } from "./use-model-selector";
 
 interface UseCraftingHandlerProps {
   gameState: GameState | null;
   setIsLoading: (loading: boolean) => void;
-  onStateUpdate: (newState: GameState) => void;
+  onStateUpdate: (newState: GameState, isFinishedTurn: boolean) => void;
 }
 
 export function useCraftingHandler({ gameState, setIsLoading, onStateUpdate }: UseCraftingHandlerProps) {
   const { toast } = useToast();
-  const { settings } = useSettingsContext();
+  const { execute } = useModelSelector();
 
   const handleCrafting = useCallback(async (ingredients: string[]) => {
     if (!gameState) return;
     
     setIsLoading(true);
     const formattedPlayerAction = `> ترکیب کردن: ${ingredients.join('، ')}`;
+    onStateUpdate({ ...gameState, story: [...gameState.story, formattedPlayerAction], isLoading: true }, false);
 
     try {
-        const availableKeys = settings.geminiApiKeys.filter(k => k.enabled && k.value && k.status !== 'invalid' && k.status !== 'quota_exceeded');
-        if (availableKeys.length === 0) {
-            throw new Error("No valid API key available.");
-        }
-        const apiKey = availableKeys[0].value;
-
         const craftInput: CraftItemInput = {
             ingredients,
             playerSkills: gameState.skills,
         };
 
-        const result: CraftItemOutput = await craftItem({
-            ...craftInput,
-            apiKey: apiKey,
-        });
+        const result = await execute<CraftItemInput, CraftItemOutput>(craftItem, craftInput);
 
         let newInventory = [...gameState.inventory];
         
@@ -60,7 +52,7 @@ export function useCraftingHandler({ gameState, setIsLoading, onStateUpdate }: U
             isLoading: false,
         };
 
-        onStateUpdate(updatedGameState);
+        onStateUpdate(updatedGameState, true);
 
         toast({
             title: result.success ? "ساخت و ساز موفق" : "ساخت و ساز ناموفق",
@@ -75,10 +67,12 @@ export function useCraftingHandler({ gameState, setIsLoading, onStateUpdate }: U
             title: "خطای ساخت و ساز",
             description: "یک خطای پیش‌بینی نشده در سیستم ساخت و ساز رخ داد.",
         });
+        // Revert to previous state on error
+        onStateUpdate({ ...gameState, isLoading: false }, false);
     } finally {
         setIsLoading(false);
     }
-  }, [gameState, setIsLoading, onStateUpdate, toast, settings.geminiApiKeys]);
+  }, [gameState, setIsLoading, onStateUpdate, toast, execute]);
 
   return { handleCrafting };
 }

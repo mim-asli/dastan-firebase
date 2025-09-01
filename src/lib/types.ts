@@ -167,7 +167,7 @@ export type DeepseekSettings = {
   apiKey: string;
   modelId: string;
   prioritize: boolean;
-  endpoint: string;
+_endpoint: string;
 }
 
 export type AppSettings = {
