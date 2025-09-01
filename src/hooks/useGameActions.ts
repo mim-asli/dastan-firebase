@@ -2,11 +2,11 @@
 "use client";
 
 import { useCallback } from "react";
-import { generateNextTurn } from "@/ai/flows/generate-next-turn";
-import { manageCombatScenario } from "@/ai/flows/manage-combat-scenario";
+import { generateNextTurnFlow } from "@/ai/flows/generate-next-turn";
+import { manageCombatScenarioFlow } from "@/ai/flows/manage-combat-scenario";
 import type { GameState, GenerateNextTurnInput, GenerateNextTurnOutput, ManageCombatScenarioInput, ManageCombatScenarioOutput } from "@/lib/types";
 import { useToast } from "./use-toast";
-import { useModelSelector } from "./use-model-selector";
+import { runFlow } from "@/lib/ai-actions";
 
 export const PLAYER_ACTION_PREFIX = "> ";
 
@@ -18,7 +18,6 @@ interface UseGameActionsProps {
 
 export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: UseGameActionsProps) {
     const { toast } = useToast();
-    const { execute } = useModelSelector();
 
     const handleGameOver = useCallback((state: GameState): GameState => {
         const finalState = { ...state, isGameOver: true, isLoading: false, choices: [] };
@@ -50,7 +49,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                     enemies: currentState.enemies || [],
                     combatLog: currentState.story.slice(-5),
                 };
-                const combatResult = await execute<ManageCombatScenarioInput, ManageCombatScenarioOutput>(manageCombatScenario, combatInput);
+                const combatResult = await runFlow<ManageCombatScenarioInput, ManageCombatScenarioOutput>('manageCombatScenarioFlow', combatInput);
 
                 const { turnNarration, updatedPlayerState, updatedEnemies, choices, isCombatOver, rewards } = combatResult;
 
@@ -85,7 +84,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                     difficulty: currentState.difficulty,
                     gmPersonality: currentState.gmPersonality,
                 };
-                const nextTurn = await execute<GenerateNextTurnInput, GenerateNextTurnOutput>(generateNextTurn, nextTurnInput);
+                const nextTurn = await runFlow<GenerateNextTurnInput, GenerateNextTurnOutput>('generateNextTurnFlow', nextTurnInput);
 
                 if (nextTurn.imagePrompt) {
                     onImagePrompt(nextTurn.imagePrompt);
@@ -128,7 +127,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
         } finally {
             setIsLoading(false);
         }
-    }, [setIsLoading, onStateUpdate, onImagePrompt, toast, handleGameOver, execute]);
+    }, [setIsLoading, onStateUpdate, onImagePrompt, toast, handleGameOver]);
 
     return { processPlayerAction };
 }

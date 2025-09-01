@@ -17,6 +17,7 @@ import { Loader2, Bot, User, Send } from "lucide-react";
 import type { DirectorMessage, QueryGameDirectorInput, QueryGameDirectorOutput } from "@/lib/types";
 import { useGameContext } from '@/context/game-context';
 import { runFlow } from '@/lib/ai-actions';
+import { queryGameDirectorFlow } from '@/ai/flows/query-game-director';
 
 
 interface GameDirectorChatProps {

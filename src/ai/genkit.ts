@@ -1,9 +1,8 @@
 
-import {genkit, type Model} from 'genkit';
+import {genkit} from 'genkit';
 import {googleAI} from '@genkit-ai/googleai';
-import {configureGenkit} from '@genkit-ai/next';
 
-configureGenkit({
+export const ai = genkit({
   plugins: [
     googleAI({
       // This is required for API key pass-through.

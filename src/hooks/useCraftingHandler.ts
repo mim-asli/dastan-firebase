@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import type { GameState, CraftItemOutput, CraftItemInput } from "@/lib/types";
 import { useToast } from "./use-toast";
 import { runFlow } from "@/lib/ai-actions";
+import { craftItemFlow } from "@/ai/flows/craft-item-flow";
 
 interface UseCraftingHandlerProps {
   gameState: GameState | null;
