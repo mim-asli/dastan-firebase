@@ -30,6 +30,7 @@ interface SettingsContextType {
     isLoaded: boolean;
     updateSettings: (updater: (draft: AppSettings) => void) => void;
     setApiKeyStatus: (id: string, status: ApiKey['status']) => void;
+    setAndCycleApiKey: () => string | null;
 }
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -86,12 +87,43 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   }, [updateSettings]);
   
+  const setAndCycleApiKey = useCallback(() => {
+    let newKey: string | null = null;
+    updateSettings(draft => {
+        const availableKeys = draft.geminiApiKeys.filter(k => k.enabled && k.status !== 'invalid');
+        if (availableKeys.length === 0) {
+            newKey = null;
+            return;
+        }
+        
+        // Find the first key that is not marked with quota_exceeded
+        let keyToUse = availableKeys.find(k => k.status !== 'quota_exceeded');
+
+        // If all available keys have quota exceeded, we have no choice but to try them again.
+        // Reset their status to 'unchecked' to allow re-testing.
+        if (!keyToUse) {
+            availableKeys.forEach(k => k.status = 'unchecked');
+            keyToUse = availableKeys[0];
+        }
+
+        if (keyToUse) {
+            newKey = keyToUse.value;
+            // Mark it as having an issue so we cycle to the next one on the next try
+            keyToUse.status = 'quota_exceeded'; 
+        } else {
+            newKey = null;
+        }
+    });
+    return newKey;
+  }, [updateSettings]);
+  
 
   const value = {
       settings,
       isLoaded,
       updateSettings,
       setApiKeyStatus,
+      setAndCycleApiKey,
   }
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;

@@ -1,72 +1,104 @@
+"use client";
 
-'use server';
+import React, { createContext, useContext, useCallback } from 'react';
+import type { GameState, SaveFile, CustomScenario } from "@/lib/types";
+import { useSettingsContext } from './settings-context';
+import { useGameInitializer } from '@/hooks/useGameInitializer';
+import { useGameActions } from '@/hooks/useGameActions';
+import { useCraftingHandler } from '@/hooks/useCraftingHandler';
+import { useImageGenerator } from '@/hooks/use-image-generator';
+import { useGameSaves } from '@/hooks/use-game-saves';
+import { useGameState } from '@/hooks/useGameState';
+import { useRouter } from 'next/navigation';
 
-/**
- * @fileOverview A flow to test the validity of an Aval AI API key and endpoint.
- */
-
-import { ai } from '@/ai/genkit';
-import { z } from 'zod';
-
-const TestAvalaiInputSchema = z.object({
-  apiKey: z.string(),
-  endpoint: z.string(),
-});
-
-const TestAvalaiOutputSchema = z.object({
-  status: z.enum(['valid', 'invalid']),
-  error: z.string().optional(),
-});
-
-export async function testAvalaiApiKey(input: z.infer<typeof TestAvalaiInputSchema>): Promise<z.infer<typeof TestAvalaiOutputSchema>> {
-    return testAvalaiApiKeyFlow(input);
+interface GameContextType {
+    gameState: GameState | null;
+    isGameLoading: boolean;
+    isLoading: boolean;
+    currentImage: string | null;
+    isImageLoading: boolean;
+    savedGames: SaveFile[];
+    startGame: (scenario: CustomScenario, characterName: string) => void;
+    loadGame: (saveId: string) => void;
+    deleteSave: (saveId: string) => void;
+    importSave: (file: File) => Promise<void>;
+    exportSave: (saveId: string) => void;
+    resetGame: () => void;
+    handleAction: (action: string) => void;
+    handleCrafting: (ingredients: string[]) => void;
+    handleFastTravel: (location: string) => void;
 }
 
-const testAvalaiApiKeyFlow = ai.defineFlow(
-  {
-    name: 'testAvalaiApiKeyFlow',
-    inputSchema: TestAvalaiInputSchema,
-    outputSchema: TestAvalaiOutputSchema,
-  },
-  async ({ apiKey, endpoint }) => {
-    try {
-      if (!endpoint.startsWith('https://')) {
-        return { status: 'invalid', error: 'آدرس Endpoint باید با "https://" شروع شود.' };
-      }
-      
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model: "gpt-3.5-turbo", // Use a standard, common model for testing
-          messages: [{ role: "user", content: "Say 'hello'" }],
-          max_tokens: 5,
-          stream: false,
-        }),
-      });
+const GameContext = createContext<GameContextType | undefined>(undefined);
 
-      if (response.ok) {
-        const result = await response.json();
-        if (result.choices && result.choices.length > 0) {
-            return { status: 'valid' };
-        } else {
-            return { status: 'invalid', error: `پاسخ معتبر نبود: ${JSON.stringify(result)}` };
+export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const { settings } = useSettingsContext();
+    const router = useRouter();
+    const { gameState, setGameState, isLoading, setIsLoading, isGameLoading, setIsGameLoading } = useGameState();
+
+    const { savedGames, loadGame: loadGameFromStorage, deleteSave, importSave, exportSave } = useGameSaves();
+    const { currentImage, isImageLoading, generateImage, clearImage } = useImageGenerator(settings.generateImages);
+    
+    const onStateUpdate = useCallback((newState: GameState, isFinishedTurn: boolean) => {
+        setGameState(newState, isFinishedTurn);
+    }, [setGameState]);
+    
+    const { processPlayerAction } = useGameActions({ setIsLoading, onStateUpdate, onImagePrompt: generateImage });
+    const { handleCrafting } = useCraftingHandler({ gameState, setIsLoading, onStateUpdate });
+    
+    const { startGame, resetGame } = useGameInitializer({
+        onGameLoad: setGameState,
+        processPlayerAction,
+        clearImage,
+        router
+    });
+    
+    const loadGame = useCallback(async (saveId: string) => {
+        setIsGameLoading(true);
+        const loadedState = await loadGameFromStorage(saveId);
+        if (loadedState) {
+            setGameState({ ...loadedState, isLoading: false, gameStarted: true });
+            router.push('/play');
         }
-      } else {
-        const errorBody = await response.text();
-        let friendlyError = `سرور با وضعیت ${response.status} پاسخ داد: ${errorBody}`;
-        if (response.status === 401) {
-            friendlyError = "کلید API نامعتبر است. (خطای 401)";
-        } else if (response.status === 402) {
-            friendlyError = "اعتبار حساب Aval AI شما کافی نیست. لطفاً حساب خود را بررسی کنید. (خطای 402)";
+        setIsGameLoading(false);
+    }, [loadGameFromStorage, setGameState, setIsGameLoading, router]);
+
+    const handleAction = useCallback((action: string) => {
+        if (gameState) {
+            processPlayerAction(action, gameState);
         }
-        return { status: 'invalid', error: friendlyError };
-      }
-    } catch (e: any) {
-      return { status: 'invalid', error: e.message || 'یک خطای ناشناخته رخ داد. آدرس Endpoint را بررسی کنید.' };
+    }, [gameState, processPlayerAction]);
+
+    const handleFastTravel = useCallback((location: string) => {
+        handleAction(`سفر به ${location}`);
+    }, [handleAction]);
+
+
+    const value: GameContextType = {
+        gameState,
+        isLoading,
+        isGameLoading,
+        currentImage,
+        isImageLoading,
+        savedGames,
+        startGame,
+        loadGame,
+        deleteSave,
+        importSave,
+        exportSave,
+        resetGame,
+        handleAction,
+        handleCrafting,
+        handleFastTravel,
+    };
+
+    return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+};
+
+export const useGameContext = (): GameContextType => {
+    const context = useContext(GameContext);
+    if (context === undefined) {
+        throw new Error('useGameContext must be used within a GameProvider');
     }
-  }
-);
+    return context;
+};

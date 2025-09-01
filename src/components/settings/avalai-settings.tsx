@@ -1,122 +1,104 @@
-
 "use client";
 
-import { useState } from 'react';
-import { Cloud, Loader2, CheckCircle, XCircle, HelpCircle } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import { Button } from '@/components/ui/button';
-import { useSettingsContext } from "@/context/settings-context";
-import { testAvalaiApiKey } from '@/ai/flows/test-avalai-api-key-flow';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import { useToast } from '@/hooks/use-toast';
+import React, { createContext, useContext, useCallback } from 'react';
+import type { GameState, SaveFile, CustomScenario } from "@/lib/types";
+import { useSettingsContext } from './settings-context';
+import { useGameInitializer } from '@/hooks/useGameInitializer';
+import { useGameActions } from '@/hooks/useGameActions';
+import { useCraftingHandler } from '@/hooks/useCraftingHandler';
+import { useImageGenerator } from '@/hooks/use-image-generator';
+import { useGameSaves } from '@/hooks/use-game-saves';
+import { useGameState } from '@/hooks/useGameState';
+import { useRouter } from 'next/navigation';
 
-type TestStatus = 'unchecked' | 'valid' | 'invalid' | 'testing';
-
-export function AvalAiSettings() {
-    const { settings, updateSettings } = useSettingsContext();
-    const [status, setStatus] = useState<TestStatus>('unchecked');
-    const { toast } = useToast();
-
-    const handleTest = async () => {
-        if (!settings.avalAi.apiKey || !settings.avalAi.endpoint) {
-            toast({
-                variant: "destructive",
-                title: "اطلاعات ناقص",
-                description: "لطفاً کلید API و آدرس Endpoint را وارد کنید.",
-            });
-            return;
-        }
-
-        setStatus('testing');
-        try {
-            const result = await testAvalaiApiKey({
-                apiKey: settings.avalAi.apiKey,
-                endpoint: settings.avalAi.endpoint,
-            });
-            setStatus(result.status);
-            if (result.status === 'invalid') {
-                toast({
-                    variant: "destructive",
-                    title: "تست ناموفق بود",
-                    description: result.error || "کلید API یا آدرس Endpoint نامعتبر است.",
-                });
-            }
-        } catch (error: any) {
-            console.error("Failed to test Aval AI API key:", error);
-            setStatus('invalid');
-            toast({
-                variant: "destructive",
-                title: "خطای تست",
-                description: error.message || "یک خطای ناشناخته در هنگام تست رخ داد.",
-            });
-        }
-    }
-
-    const getStatusIcon = () => {
-        switch (status) {
-            case 'valid': return <CheckCircle className="text-green-500" />;
-            case 'invalid': return <XCircle className="text-destructive" />;
-            case 'testing': return <Loader2 className="animate-spin" />;
-            default: return <HelpCircle className="text-muted-foreground" />;
-        }
-    };
-     const getStatusTooltip = () => {
-        switch (status) {
-            case 'valid': return "اتصال موفق بود";
-            case 'invalid': return "اتصال ناموفق بود. کلید یا آدرس را بررسی کنید.";
-            case 'testing': return "در حال تست...";
-            default: return "وضعیت بررسی نشده";
-        }
-    }
-
-
-    return (
-        <TooltipProvider>
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2"><Cloud className="w-6 h-6 text-primary"/>هوش مصنوعی Aval AI (اختیاری)</CardTitle>
-                    <CardDescription>از مدل‌های زبان Aval AI به عنوان جایگزین یا پشتیبان استفاده کنید. این یک سرویس ایرانی است.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <div className="flex items-center justify-between">
-                        <Label htmlFor="aval-enabled">فعال‌سازی Aval AI</Label>
-                        <Switch id="aval-enabled" checked={settings.avalAi.enabled} onCheckedChange={(checked) => updateSettings(draft => {draft.avalAi.enabled = checked})} />
-                    </div>
-                    {settings.avalAi.enabled && (
-                        <>
-                            <div className="grid sm:grid-cols-3 gap-2 items-center">
-                                <Label htmlFor="aval-api-key" className="sm:col-span-1">کلید API</Label>
-                                <Input id="aval-api-key" type="password" placeholder="کلید API Aval AI" className="sm:col-span-2" value={settings.avalAi.apiKey} onChange={(e) => updateSettings(draft => {draft.avalAi.apiKey = e.target.value; setStatus('unchecked');})} />
-                            </div>
-                            <div className="grid sm:grid-cols-3 gap-2 items-center">
-                                <Label htmlFor="aval-endpoint" className="sm:col-span-1">آدرس Endpoint</Label>
-                                <Input id="aval-endpoint" placeholder="https://api.avalai.ir/v1/chat/completions" className="sm:col-span-2" value={settings.avalAi.endpoint} onChange={(e) => updateSettings(draft => {draft.avalAi.endpoint = e.target.value; setStatus('unchecked');})} />
-                            </div>
-                            <div className="flex items-center justify-between">
-                                <Label htmlFor="aval-prioritize">اولویت‌بندی Aval AI</Label>
-                                <Switch id="aval-prioritize" checked={settings.avalAi.prioritize} onCheckedChange={(checked) => updateSettings(draft => {draft.avalAi.prioritize = checked})} />
-                            </div>
-                            <div className="flex items-center justify-end gap-2">
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <div className="p-2">{getStatusIcon()}</div>
-                                    </TooltipTrigger>
-                                    <TooltipContent><p>{getStatusTooltip()}</p></TooltipContent>
-                                </Tooltip>
-                                <Button onClick={handleTest} variant="secondary" disabled={status === 'testing'}>تست اتصال</Button>
-                            </div>
-                        </>
-                    )}
-                </CardContent>
-            </Card>
-        </TooltipProvider>
-    );
+interface GameContextType {
+    gameState: GameState | null;
+    isGameLoading: boolean;
+    isLoading: boolean;
+    currentImage: string | null;
+    isImageLoading: boolean;
+    savedGames: SaveFile[];
+    startGame: (scenario: CustomScenario, characterName: string) => void;
+    loadGame: (saveId: string) => void;
+    deleteSave: (saveId: string) => void;
+    importSave: (file: File) => Promise<void>;
+    exportSave: (saveId: string) => void;
+    resetGame: () => void;
+    handleAction: (action: string) => void;
+    handleCrafting: (ingredients: string[]) => void;
+    handleFastTravel: (location: string) => void;
 }
+
+const GameContext = createContext<GameContextType | undefined>(undefined);
+
+export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+    const { settings } = useSettingsContext();
+    const router = useRouter();
+    const { gameState, setGameState, isLoading, setIsLoading, isGameLoading, setIsGameLoading } = useGameState();
+
+    const { savedGames, loadGame: loadGameFromStorage, deleteSave, importSave, exportSave } = useGameSaves();
+    const { currentImage, isImageLoading, generateImage, clearImage } = useImageGenerator(settings.generateImages);
+    
+    const onStateUpdate = useCallback((newState: GameState, isFinishedTurn: boolean) => {
+        setGameState(newState, isFinishedTurn);
+    }, [setGameState]);
+    
+    const { processPlayerAction } = useGameActions({ setIsLoading, onStateUpdate, onImagePrompt: generateImage });
+    const { handleCrafting } = useCraftingHandler({ gameState, setIsLoading, onStateUpdate });
+    
+    const { startGame, resetGame } = useGameInitializer({
+        onGameLoad: setGameState,
+        processPlayerAction,
+        clearImage,
+        router
+    });
+    
+    const loadGame = useCallback(async (saveId: string) => {
+        setIsGameLoading(true);
+        const loadedState = await loadGameFromStorage(saveId);
+        if (loadedState) {
+            setGameState({ ...loadedState, isLoading: false, gameStarted: true });
+            router.push('/play');
+        }
+        setIsGameLoading(false);
+    }, [loadGameFromStorage, setGameState, setIsGameLoading, router]);
+
+    const handleAction = useCallback((action: string) => {
+        if (gameState) {
+            processPlayerAction(action, gameState);
+        }
+    }, [gameState, processPlayerAction]);
+
+    const handleFastTravel = useCallback((location: string) => {
+        handleAction(`سفر به ${location}`);
+    }, [handleAction]);
+
+
+    const value: GameContextType = {
+        gameState,
+        isLoading,
+        isGameLoading,
+        currentImage,
+        isImageLoading,
+        savedGames,
+        startGame,
+        loadGame,
+        deleteSave,
+        importSave,
+        exportSave,
+        resetGame,
+        handleAction,
+        handleCrafting,
+        handleFastTravel,
+    };
+
+    return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+};
+
+export const useGameContext = (): GameContextType => {
+    const context = useContext(GameContext);
+    if (context === undefined) {
+        throw new Error('useGameContext must be used within a GameProvider');
+    }
+    return context;
+};

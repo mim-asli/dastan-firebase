@@ -11,9 +11,11 @@ export function useGameState() {
     const [isGameLoading, setIsGameLoading] = useState(true);
     const { saveGame, saveToHallOfFame } = useGameSaves();
 
-    const updateGameState = useCallback((newState: GameState | null) => {
+    const updateGameState = useCallback((newState: GameState | null, isFinishedTurn: boolean = true) => {
         setGameState(newState);
-        if (newState) {
+        // Only save the game if it's a finished turn (i.e., after a successful AI response)
+        // and the game has officially started.
+        if (newState && isFinishedTurn && newState.gameStarted) {
             saveGame(newState);
         }
     }, [saveGame]);

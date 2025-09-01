@@ -40,8 +40,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const { savedGames, loadGame: loadGameFromStorage, deleteSave, importSave, exportSave } = useGameSaves();
     const { currentImage, isImageLoading, generateImage, clearImage } = useImageGenerator(settings.generateImages);
     
-    const onStateUpdate = useCallback((newState: GameState) => {
-        setGameState(newState);
+    const onStateUpdate = useCallback((newState: GameState, isFinishedTurn: boolean) => {
+        setGameState(newState, isFinishedTurn);
     }, [setGameState]);
     
     const { processPlayerAction } = useGameActions({ setIsLoading, onStateUpdate, onImagePrompt: generateImage });

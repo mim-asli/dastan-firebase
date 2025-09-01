@@ -153,7 +153,7 @@ export type ApiKey = {
   name: string;
   value: string;
   enabled: boolean;
-  status?: 'valid' | 'invalid' | 'quota_exceeded' | 'unchecked';
+  status: 'valid' | 'invalid' | 'quota_exceeded' | 'unchecked';
 };
 
 export type LocalLlmSettings = {
