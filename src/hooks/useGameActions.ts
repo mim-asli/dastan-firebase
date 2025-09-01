@@ -54,7 +54,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                 const { turnNarration, updatedPlayerState, updatedEnemies, choices, isCombatOver, rewards } = combatResult;
 
                 const newStory = [...optimisticState.story, turnNarration];
-                let newInventory = currentState.inventory;
+                let newInventory = [...currentState.inventory];
 
                 if (isCombatOver) {
                     newStory.push("مبارزه تمام شد.");
