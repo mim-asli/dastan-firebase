@@ -1,10 +1,19 @@
 
-import {genkit} from 'genkit';
+import {genkit, type Model} from 'genkit';
 import {googleAI} from '@genkit-ai/googleai';
+import {configureGenkit} from '@genkit-ai/next';
 
-export const ai = genkit({
+configureGenkit({
   plugins: [
-    googleAI(),
+    googleAI({
+      // This is required for API key pass-through.
+      allowJavascriptFunctions: true,
+    }),
   ],
-  model: 'googleai/gemini-pro',
+  // We are running in a serverless environment, so we don't want to use the
+  // default file-based registry.
+  flowStateStore: 'firebase',
+  traceStore: 'firebase',
+  // This is required to allow Genkit to startup in a serverless environment.
+  startupTimeout: 1000,
 });

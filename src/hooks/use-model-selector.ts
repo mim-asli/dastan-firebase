@@ -1,128 +1,178 @@
+import {z} from 'zod';
+import { 
+    PlayerStateSchema, 
+    WorldStateSchema, 
+    ActiveEffectSchema, 
+    EnemySchema 
+} from './schemas';
 
-"use client";
+// --- Core Game Logic Types from Schemas ---
 
-import { useSettingsContext } from "@/context/settings-context";
-import { useToast } from "./use-toast";
-import { ai } from "@/ai/genkit";
-import { GenkitError, type GenkitErrorCode } from "genkit";
-import { useCallback } from "react";
-import type { Model } from "genkit/model";
+export type Enemy = z.infer<typeof EnemySchema>;
+export type PlayerState = z.infer<typeof PlayerStateSchema>;
+export type ActiveEffect = z.infer<typeof ActiveEffectSchema>;
+
+
+// --- Flow Input/Output Types ---
+
+// Types for generate-next-turn.ts
+export interface GenerateNextTurnInput {
+    gameState: string;
+    playerAction: string;
+    difficulty: string;
+    gmPersonality: string;
+}
+export interface GenerateNextTurnOutput {
+    story: string;
+    playerState: PlayerState;
+    inventory: string[];
+    skills: string[];
+    quests: string[];
+    choices: string[];
+    worldState: z.infer<typeof WorldStateSchema>;
+    newCharacter?: string;
+    newQuest?: string;
+    currentLocation: string;
+    newLocation?: string;
+    discoveredLocations: string[];
+    globalEvent?: string;
+    sceneEntities: string[];
+    companions?: string[];
+    isCombat?: boolean;
+    enemies?: Enemy[];
+    activeEffects?: ActiveEffect[];
+    imagePrompt?: string;
+}
+
+// Types for craft-item-flow.ts
+export interface CraftItemInput {
+    ingredients: string[];
+    playerSkills?: string[];
+}
+export interface CraftItemOutput {
+    success: boolean;
+    consumedItems: string[];
+    createdItem?: string;
+    message: string;
+}
+
+// Types for manage-combat-scenario.ts
+export interface ManageCombatScenarioInput {
+    playerAction: string;
+    playerState: PlayerState;
+    enemies: Enemy[];
+    combatLog?: string[];
+}
+export interface ManageCombatScenarioOutput {
+    turnNarration: string;
+    updatedPlayerState: PlayerState;
+    updatedEnemies: Enemy[];
+    choices: string[];
+    isCombatOver: boolean;
+    rewards?: {
+        items?: string[];
+        experience?: number;
+    };
+}
+
+// Types for query-game-director.ts
+export type DirectorMessage = {
+  role: 'user' | 'model';
+  content: string;
+};
+
+export interface QueryGameDirectorInput {
+    playerQuery: string;
+    gameState: string;
+    conversationHistory?: Array<DirectorMessage>;
+}
+export interface QueryGameDirectorOutput {
+    directorResponse: string;
+}
+
+
+// --- Client-Side State and Persistence Types ---
 
 /**
- * Custom hook to select and manage AI models based on user settings.
- * This hook centralizes the logic for choosing between Gemini, Deepseek, or a local LLM,
- * handling API key cycling, and providing a unified execution function.
+ * The main state object for the game client. 
+ * Story is an array of strings.
  */
-export function useModelSelector() {
-    const { settings, setAndCycleApiKey, setApiKeyStatus } = useSettingsContext();
-    const { toast } = useToast();
+export type GameState = Omit<GenerateNextTurnOutput, 'story'> & {
+    id: string; // Unique ID for the game session
+    story: string[]; // Keep a history of story segments
+    isGameOver: boolean;
+    gameStarted: boolean;
+    isLoading: boolean;
+    characterName: string;
+    scenarioTitle: string;
+    difficulty: 'آسان' | 'معمولی' | 'سخت';
+    gmPersonality: string;
+};
 
-    // Selects the appropriate model based on settings and prioritization.
-    const selectModel = useCallback((): Model<any> | null => {
-        const { localLlm, deepseek, geminiApiKeys } = settings;
-
-        const isLocalPrioritized = localLlm.enabled && localLlm.prioritize;
-        const isDeepseekPrioritized = deepseek.enabled && deepseek.prioritize;
-
-        const useLocal = localLlm.enabled && (isLocalPrioritized || (!isDeepseekPrioritized && !geminiApiKeys.some(k => k.enabled)));
-        const useDeepseek = deepseek.enabled && (isDeepseekPrioritized || (!isLocalPrioritized && !geminiApiKeys.some(k => k.enabled)));
-
-        if (useLocal) {
-            // Placeholder for a potential future OpenAIApi plugin configuration
-            return ai.model("openai/gpt-4", {
-                 client: {
-                    apiKey: "local-model",
-                    baseURL: localLlm.endpoint,
-                }
-            });
-        }
-
-        if (useDeepseek && deepseek.apiKey) {
-             return ai.model("openai/deepseek-chat", {
-                 client: {
-                    apiKey: deepseek.apiKey,
-                    baseURL: deepseek.endpoint,
-                }
-            });
-        }
-        
-        const geminiKey = setAndCycleApiKey();
-        if (geminiKey) {
-            return ai.model('googleai/gemini-pro', { requestMiddleware: (req, next) => {
-                if (!req.headers) req.headers = new Headers();
-                req.headers.set('x-goog-api-key', geminiKey);
-                return next(req);
-            }});
-        }
-        
-        return null; // No model available
-    }, [settings, setAndCycleApiKey]);
-
-    /**
-     * Executes a given AI flow with a selected model, handling retries and errors.
-     * @param flow The Genkit flow function to execute.
-     * @param input The input for the flow.
-     * @returns The output of the flow.
-     */
-    const execute = useCallback(async <T, U>(
-        flow: (input: T) => Promise<U>,
-        input: T
-    ): Promise<U> => {
-        
-        const maxRetries = settings.geminiApiKeys.length + 1;
-        let attempts = 0;
-        let lastError: any = new Error("Failed to execute AI flow after all retries.");
-
-        while (attempts < maxRetries) {
-            const model = selectModel();
-            
-            if (!model) {
-                 toast({
-                    variant: "destructive",
-                    title: "هیچ مدل هوش مصنوعی در دسترس نیست",
-                    description: "لطفاً تنظیمات مدل خود را (Gemini، Deepseek یا محلی) بررسی کنید.",
-                });
-                throw new Error("No model available.");
-            }
-            
-            attempts++;
-            
-            try {
-                // The model is implicitly used by the flow via the centralized `ai` instance
-                const result = await flow(input);
-                
-                // If successful with a Gemini key, mark it as valid
-                const keyInfo = settings.geminiApiKeys.find(k => model.name.includes(k.value));
-                if (keyInfo) {
-                    setApiKeyStatus(keyInfo.id, 'valid');
-                }
-                return result;
-
-            } catch (e) {
-                const err = e as GenkitError;
-                const cause = err.cause as any;
-                lastError = err;
-
-                const isQuotaError = (
-                    err.code === ('unavailable' as GenkitErrorCode) ||
-                    err.code === ('resourceExhausted' as GenkitErrorCode) ||
-                    (cause?.status === 429)
-                );
-                
-                // Only retry for Gemini quota errors
-                if (model.name.includes("gemini") && isQuotaError && attempts < maxRetries) {
-                    // The setAndCycleApiKey in selectModel has already prepared the next key
-                    continue; 
-                } else {
-                    // For other errors or models, or if retries are exhausted, throw
-                    throw err;
-                }
-            }
-        }
-
-        throw lastError;
-
-    }, [selectModel, toast, settings.geminiApiKeys, setApiKeyStatus]);
-
-    return { execute };
+/**
+ * Represents a saved game file
+ */
+export interface SaveFile {
+    id: string; // Corresponds to GameState.id
+    timestamp: number;
+    gameState: GameState;
+    characterName: string;
+    scenarioTitle: string;
 }
+
+/**
+ * Represents the data needed to start a new, custom game.
+ */
+export interface CustomScenario {
+    title: string;
+    character: string[];
+    initialItems: string[];
+    storyPrompt: string;
+    difficulty: 'آسان' | 'معمولی' | 'سخت';
+    gmPersonality: string;
+}
+
+/**
+ * Represents an entry in the Hall of Fame for completed games.
+ */
+export interface HallOfFameEntry {
+    id: string; // Unique ID from the game session
+    characterName: string;
+    scenarioTitle: string;
+    outcome: string; // The final story segment describing the end
+    daysSurvived: number;
+    timestamp: number; // When the game ended
+}
+
+
+// --- Application Settings Types ---
+
+export type ApiKey = {
+  id: string;
+  name: string;
+  value: string;
+  enabled: boolean;
+  status: 'valid' | 'invalid' | 'quota_exceeded' | 'unchecked';
+};
+
+export type LocalLlmSettings = {
+  enabled: boolean;
+  endpoint: string;
+  prioritize: boolean;
+};
+
+export type DeepseekSettings = {
+  enabled: boolean;
+  apiKey: string;
+  modelId: string;
+  prioritize: boolean;
+  endpoint: string;
+}
+
+export type AppSettings = {
+  theme: 'dark' | 'light';
+  generateImages: boolean;
+  geminiApiKeys: ApiKey[];
+  localLlm: LocalLlmSettings;
+  deepseek: DeepseekSettings;
+};

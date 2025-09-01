@@ -9,7 +9,6 @@
  * - GenerateNextTurnOutput - The return type for the generateNextTurn function.
  */
 
-import type { GenerateNextTurnInput, GenerateNextTurnOutput } from '@/lib/types';
 import { generateNextTurnPrompt } from '../prompts/generate-next-turn-prompt';
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
@@ -47,13 +46,8 @@ const GenerateNextTurnOutputSchema = z.object({
 });
 
 
-export async function generateNextTurn(input: GenerateNextTurnInput): Promise<GenerateNextTurnOutput> {
-  // Call the flow instead of the prompt directly
-  return generateNextTurnFlow(input);
-}
-
 // Define a flow with retry logic
-const generateNextTurnFlow = ai.defineFlow(
+export const generateNextTurnFlow = ai.defineFlow(
   {
     name: 'generateNextTurnFlow',
     inputSchema: GenerateNextTurnInputSchema,

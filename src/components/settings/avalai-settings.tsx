@@ -1,104 +1,178 @@
-"use client";
+import {z} from 'zod';
+import { 
+    PlayerStateSchema, 
+    WorldStateSchema, 
+    ActiveEffectSchema, 
+    EnemySchema 
+} from './schemas';
 
-import React, { createContext, useContext, useCallback } from 'react';
-import type { GameState, SaveFile, CustomScenario } from "@/lib/types";
-import { useSettingsContext } from './settings-context';
-import { useGameInitializer } from '@/hooks/useGameInitializer';
-import { useGameActions } from '@/hooks/useGameActions';
-import { useCraftingHandler } from '@/hooks/useCraftingHandler';
-import { useImageGenerator } from '@/hooks/use-image-generator';
-import { useGameSaves } from '@/hooks/use-game-saves';
-import { useGameState } from '@/hooks/useGameState';
-import { useRouter } from 'next/navigation';
+// --- Core Game Logic Types from Schemas ---
 
-interface GameContextType {
-    gameState: GameState | null;
-    isGameLoading: boolean;
-    isLoading: boolean;
-    currentImage: string | null;
-    isImageLoading: boolean;
-    savedGames: SaveFile[];
-    startGame: (scenario: CustomScenario, characterName: string) => void;
-    loadGame: (saveId: string) => void;
-    deleteSave: (saveId: string) => void;
-    importSave: (file: File) => Promise<void>;
-    exportSave: (saveId: string) => void;
-    resetGame: () => void;
-    handleAction: (action: string) => void;
-    handleCrafting: (ingredients: string[]) => void;
-    handleFastTravel: (location: string) => void;
+export type Enemy = z.infer<typeof EnemySchema>;
+export type PlayerState = z.infer<typeof PlayerStateSchema>;
+export type ActiveEffect = z.infer<typeof ActiveEffectSchema>;
+
+
+// --- Flow Input/Output Types ---
+
+// Types for generate-next-turn.ts
+export interface GenerateNextTurnInput {
+    gameState: string;
+    playerAction: string;
+    difficulty: string;
+    gmPersonality: string;
+}
+export interface GenerateNextTurnOutput {
+    story: string;
+    playerState: PlayerState;
+    inventory: string[];
+    skills: string[];
+    quests: string[];
+    choices: string[];
+    worldState: z.infer<typeof WorldStateSchema>;
+    newCharacter?: string;
+    newQuest?: string;
+    currentLocation: string;
+    newLocation?: string;
+    discoveredLocations: string[];
+    globalEvent?: string;
+    sceneEntities: string[];
+    companions?: string[];
+    isCombat?: boolean;
+    enemies?: Enemy[];
+    activeEffects?: ActiveEffect[];
+    imagePrompt?: string;
 }
 
-const GameContext = createContext<GameContextType | undefined>(undefined);
+// Types for craft-item-flow.ts
+export interface CraftItemInput {
+    ingredients: string[];
+    playerSkills?: string[];
+}
+export interface CraftItemOutput {
+    success: boolean;
+    consumedItems: string[];
+    createdItem?: string;
+    message: string;
+}
 
-export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    const { settings } = useSettingsContext();
-    const router = useRouter();
-    const { gameState, setGameState, isLoading, setIsLoading, isGameLoading, setIsGameLoading } = useGameState();
-
-    const { savedGames, loadGame: loadGameFromStorage, deleteSave, importSave, exportSave } = useGameSaves();
-    const { currentImage, isImageLoading, generateImage, clearImage } = useImageGenerator(settings.generateImages);
-    
-    const onStateUpdate = useCallback((newState: GameState, isFinishedTurn: boolean) => {
-        setGameState(newState, isFinishedTurn);
-    }, [setGameState]);
-    
-    const { processPlayerAction } = useGameActions({ setIsLoading, onStateUpdate, onImagePrompt: generateImage });
-    const { handleCrafting } = useCraftingHandler({ gameState, setIsLoading, onStateUpdate });
-    
-    const { startGame, resetGame } = useGameInitializer({
-        onGameLoad: setGameState,
-        processPlayerAction,
-        clearImage,
-        router
-    });
-    
-    const loadGame = useCallback(async (saveId: string) => {
-        setIsGameLoading(true);
-        const loadedState = await loadGameFromStorage(saveId);
-        if (loadedState) {
-            setGameState({ ...loadedState, isLoading: false, gameStarted: true });
-            router.push('/play');
-        }
-        setIsGameLoading(false);
-    }, [loadGameFromStorage, setGameState, setIsGameLoading, router]);
-
-    const handleAction = useCallback((action: string) => {
-        if (gameState) {
-            processPlayerAction(action, gameState);
-        }
-    }, [gameState, processPlayerAction]);
-
-    const handleFastTravel = useCallback((location: string) => {
-        handleAction(`سفر به ${location}`);
-    }, [handleAction]);
-
-
-    const value: GameContextType = {
-        gameState,
-        isLoading,
-        isGameLoading,
-        currentImage,
-        isImageLoading,
-        savedGames,
-        startGame,
-        loadGame,
-        deleteSave,
-        importSave,
-        exportSave,
-        resetGame,
-        handleAction,
-        handleCrafting,
-        handleFastTravel,
+// Types for manage-combat-scenario.ts
+export interface ManageCombatScenarioInput {
+    playerAction: string;
+    playerState: PlayerState;
+    enemies: Enemy[];
+    combatLog?: string[];
+}
+export interface ManageCombatScenarioOutput {
+    turnNarration: string;
+    updatedPlayerState: PlayerState;
+    updatedEnemies: Enemy[];
+    choices: string[];
+    isCombatOver: boolean;
+    rewards?: {
+        items?: string[];
+        experience?: number;
     };
+}
 
-    return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+// Types for query-game-director.ts
+export type DirectorMessage = {
+  role: 'user' | 'model';
+  content: string;
 };
 
-export const useGameContext = (): GameContextType => {
-    const context = useContext(GameContext);
-    if (context === undefined) {
-        throw new Error('useGameContext must be used within a GameProvider');
-    }
-    return context;
+export interface QueryGameDirectorInput {
+    playerQuery: string;
+    gameState: string;
+    conversationHistory?: Array<DirectorMessage>;
+}
+export interface QueryGameDirectorOutput {
+    directorResponse: string;
+}
+
+
+// --- Client-Side State and Persistence Types ---
+
+/**
+ * The main state object for the game client. 
+ * Story is an array of strings.
+ */
+export type GameState = Omit<GenerateNextTurnOutput, 'story'> & {
+    id: string; // Unique ID for the game session
+    story: string[]; // Keep a history of story segments
+    isGameOver: boolean;
+    gameStarted: boolean;
+    isLoading: boolean;
+    characterName: string;
+    scenarioTitle: string;
+    difficulty: 'آسان' | 'معمولی' | 'سخت';
+    gmPersonality: string;
+};
+
+/**
+ * Represents a saved game file
+ */
+export interface SaveFile {
+    id: string; // Corresponds to GameState.id
+    timestamp: number;
+    gameState: GameState;
+    characterName: string;
+    scenarioTitle: string;
+}
+
+/**
+ * Represents the data needed to start a new, custom game.
+ */
+export interface CustomScenario {
+    title: string;
+    character: string[];
+    initialItems: string[];
+    storyPrompt: string;
+    difficulty: 'آسان' | 'معمولی' | 'سخت';
+    gmPersonality: string;
+}
+
+/**
+ * Represents an entry in the Hall of Fame for completed games.
+ */
+export interface HallOfFameEntry {
+    id: string; // Unique ID from the game session
+    characterName: string;
+    scenarioTitle: string;
+    outcome: string; // The final story segment describing the end
+    daysSurvived: number;
+    timestamp: number; // When the game ended
+}
+
+
+// --- Application Settings Types ---
+
+export type ApiKey = {
+  id: string;
+  name: string;
+  value: string;
+  enabled: boolean;
+  status: 'valid' | 'invalid' | 'quota_exceeded' | 'unchecked';
+};
+
+export type LocalLlmSettings = {
+  enabled: boolean;
+  endpoint: string;
+  prioritize: boolean;
+};
+
+export type DeepseekSettings = {
+  enabled: boolean;
+  apiKey: string;
+  modelId: string;
+  prioritize: boolean;
+  endpoint: string;
+}
+
+export type AppSettings = {
+  theme: 'dark' | 'light';
+  generateImages: boolean;
+  geminiApiKeys: ApiKey[];
+  localLlm: LocalLlmSettings;
+  deepseek: DeepseekSettings;
 };

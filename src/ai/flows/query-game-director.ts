@@ -11,7 +11,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
-import type { QueryGameDirectorInput, QueryGameDirectorOutput, DirectorMessage } from '@/lib/types';
+import type { DirectorMessage } from '@/lib/types';
 import { queryGameDirectorPrompt } from '../prompts/query-game-director-prompt';
 
 
@@ -27,11 +27,7 @@ const QueryGameDirectorOutputSchema = z.object({
 });
 
 
-export async function queryGameDirector(input: QueryGameDirectorInput): Promise<QueryGameDirectorOutput> {
-  return queryGameDirectorFlow(input);
-}
-
-const queryGameDirectorFlow = ai.defineFlow(
+export const queryGameDirectorFlow = ai.defineFlow(
   {
     name: 'queryGameDirectorFlow',
     inputSchema: QueryGameDirectorInputSchema,

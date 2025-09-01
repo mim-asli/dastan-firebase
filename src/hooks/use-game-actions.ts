@@ -2,12 +2,9 @@
 "use client";
 
 import { useCallback } from "react";
-import { generateNextTurn } from "@/ai/flows/generate-next-turn";
-import { manageCombatScenario } from "@/ai/flows/manage-combat-scenario";
 import type { GameState, GenerateNextTurnInput, GenerateNextTurnOutput, ManageCombatScenarioInput, ManageCombatScenarioOutput } from "@/lib/types";
 import { useToast } from "./use-toast";
-import { useSettingsContext } from "@/context/settings-context";
-import {type GenkitErrorCode, type GenkitError} from 'genkit';
+import { runFlow } from "@/lib/ai-actions";
 
 export const PLAYER_ACTION_PREFIX = "> ";
 
@@ -19,7 +16,6 @@ interface UseGameActionsProps {
 
 export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: UseGameActionsProps) {
     const { toast } = useToast();
-    const { settings, setAndCycleApiKey, setApiKeyStatus } = useSettingsContext();
 
     const handleGameOver = useCallback((state: GameState): GameState => {
         const finalState = { ...state, isGameOver: true, isLoading: false, choices: [] };
@@ -42,58 +38,6 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
         }
         onStateUpdate(optimisticState, false);
 
-        const executeAI = async <T,U>(
-            flow: (input: T & { apiKey?: string }) => Promise<U>,
-            input: T
-        ): Promise<U> => {
-            
-            const maxRetries = settings.geminiApiKeys.length > 0 ? settings.geminiApiKeys.length + 1 : 1;
-            let attempts = 0;
-            let lastError: any = new Error("Failed to execute AI flow after all retries.");
-
-            while(attempts < maxRetries) {
-                const apiKeyToUse = setAndCycleApiKey();
-                
-                if (!apiKeyToUse && settings.geminiApiKeys.length > 0) {
-                    if (attempts > 0) {
-                        throw new Error("All API keys have exceeded their quota or are invalid.");
-                    }
-                     throw new Error("No valid, enabled Gemini API keys are available.");
-                }
-
-                try {
-                    const result = await flow({...input, apiKey: apiKeyToUse || undefined });
-                    // If successful, mark the key as valid
-                    if(apiKeyToUse) {
-                        const keyId = settings.geminiApiKeys.find(k => k.value === apiKeyToUse)?.id;
-                        if(keyId) setApiKeyStatus(keyId, 'valid');
-                    }
-                    return result;
-                } catch (e) {
-                    const err = e as GenkitError;
-                    const cause = err.cause as any;
-                    lastError = err;
-
-                    if ((err.code === ('unavailable' as GenkitErrorCode) || 
-                         err.code === ('resourceExhausted' as GenkitErrorCode) ||
-                         (cause?.status === 429))
-                    ) {
-                        attempts++;
-                        continue;
-                    } else {
-                        // For non-quota errors, mark key as invalid and throw
-                        if(apiKeyToUse) {
-                            const keyId = settings.geminiApiKeys.find(k => k.value === apiKeyToUse)?.id;
-                            if(keyId) setApiKeyStatus(keyId, 'invalid');
-                        }
-                        throw err;
-                    }
-                }
-            }
-            throw lastError;
-        }
-
-
         try {
             let nextState;
             if (currentState.isCombat) {
@@ -103,11 +47,11 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                     enemies: currentState.enemies || [],
                     combatLog: currentState.story.slice(-5),
                 };
-                const combatResult = await executeAI<ManageCombatScenarioInput, ManageCombatScenarioOutput>(manageCombatScenario, combatInput);
+                const combatResult = await runFlow<ManageCombatScenarioInput, ManageCombatScenarioOutput>('manageCombatScenarioFlow', combatInput);
 
                 const { turnNarration, updatedPlayerState, updatedEnemies, choices, isCombatOver, rewards } = combatResult;
 
-                const newStory = [...currentState.story, formattedPlayerAction, turnNarration];
+                const newStory = [...optimisticState.story, turnNarration];
                 let newInventory = currentState.inventory;
 
                 if (isCombatOver) {
@@ -138,7 +82,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                     difficulty: currentState.difficulty,
                     gmPersonality: currentState.gmPersonality,
                 };
-                const nextTurn = await executeAI<GenerateNextTurnInput, GenerateNextTurnOutput>(generateNextTurn, nextTurnInput);
+                const nextTurn = await runFlow<GenerateNextTurnInput, GenerateNextTurnOutput>('generateNextTurnFlow', nextTurnInput);
 
                 if (nextTurn.imagePrompt) {
                     onImagePrompt(nextTurn.imagePrompt);
@@ -153,7 +97,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                 nextState = {
                     ...currentState,
                     ...restOfNextTurn,
-                    story: [isInitialTurn ? newStory : [...currentState.story, formattedPlayerAction, newStory]].flat(),
+                    story: [isInitialTurn ? newStory : [...optimisticState.story, newStory]].flat(),
                     gameStarted: true,
                 };
             }
@@ -167,13 +111,11 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
         } catch (error: any) {
             console.error("Error processing player action:", error);
             
-            let description = "عملیات با خطا مواجه شد. لطفاً یک اقدام متفاوت را امتحان کنید.";
-            if (error.message.includes("No valid, enabled Gemini API keys are available")) {
-                description = "هیچ کلید API معتبری یافت نشد. لطفاً کلیدهای خود را در صفحه تنظیمات بررسی کنید یا یک کلید جدید اضافه کنید."
-            } else if (error.message.includes("All API keys have exceeded their quota")) {
-                description = "سهمیه تمام کلیدهای API شما تمام شده است. لطفاً کلید جدیدی اضافه کنید یا بعداً دوباره تلاش کنید."
-            }
-
+            let description = error.message || "یک خطای ناشناخته در هنگام پردازش اقدام شما رخ داد. لطفاً دوباره تلاش کنید.";
+             if (error.message.includes("No model available")) {
+                 description = "هیچ مدل هوش مصنوعی برای پردازش درخواست شما در دسترس نیست. لطفاً تنظیمات را بررسی کنید."
+             }
+            
             toast({
                 variant: "destructive",
                 title: "خطای هوش مصنوعی",
@@ -183,7 +125,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
         } finally {
             setIsLoading(false);
         }
-    }, [setIsLoading, onStateUpdate, onImagePrompt, toast, handleGameOver, settings.geminiApiKeys, setAndCycleApiKey, setApiKeyStatus]);
+    }, [setIsLoading, onStateUpdate, onImagePrompt, toast, handleGameOver]);
 
     return { processPlayerAction };
 }

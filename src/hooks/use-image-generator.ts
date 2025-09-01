@@ -3,7 +3,8 @@
 
 import { useState, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
-import { generateImage as generateImageFlow } from '@/ai/flows/generate-image-flow';
+import { runFlow } from '@/lib/ai-actions';
+
 
 export function useImageGenerator(imageGenEnabled: boolean) {
     const [currentImage, setCurrentImage] = useState<string | null>(null);
@@ -14,7 +15,7 @@ export function useImageGenerator(imageGenEnabled: boolean) {
         if (!imageGenEnabled) return;
         setIsImageLoading(true);
         try {
-          const imageUrl = await generateImageFlow(prompt);
+          const imageUrl = await runFlow<string, string>('generateImageFlow', prompt);
           setCurrentImage(imageUrl);
         } catch (error) {
           console.error("Image generation failed:", error);

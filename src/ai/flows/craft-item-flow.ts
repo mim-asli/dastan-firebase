@@ -28,11 +28,7 @@ const CraftItemOutputSchema = z.object({
 });
 
 
-export async function craftItem(input: CraftItemInput): Promise<CraftItemOutput> {
-  return craftItemFlow(input);
-}
-
-const craftItemFlow = ai.defineFlow(
+export const craftItemFlow = ai.defineFlow(
   {
     name: 'craftItemFlow',
     inputSchema: CraftItemInputSchema,

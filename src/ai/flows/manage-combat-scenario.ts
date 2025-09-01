@@ -12,7 +12,6 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 import { PlayerStateSchema, EnemySchema } from '@/lib/schemas';
-import type { ManageCombatScenarioInput, ManageCombatScenarioOutput } from '@/lib/types';
 import { manageCombatScenarioPrompt } from '../prompts/manage-combat-scenario-prompt';
 
 
@@ -39,11 +38,7 @@ const ManageCombatScenarioOutputSchema = z.object({
 });
 
 
-export async function manageCombatScenario(input: ManageCombatScenarioInput): Promise<ManageCombatScenarioOutput> {
-  return manageCombatScenarioFlow(input);
-}
-
-const manageCombatScenarioFlow = ai.defineFlow(
+export const manageCombatScenarioFlow = ai.defineFlow(
   {
     name: 'manageCombatScenarioFlow',
     inputSchema: ManageCombatScenarioInputSchema,

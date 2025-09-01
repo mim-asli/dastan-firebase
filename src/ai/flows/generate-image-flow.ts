@@ -9,11 +9,7 @@ import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 
 
-export async function generateImage(prompt: string): Promise<string> {
-    return generateImageFlow(prompt);
-}
-
-const generateImageFlow = ai.defineFlow(
+export const generateImageFlow = ai.defineFlow(
   {
     name: 'generateImageFlow',
     inputSchema: z.string(),

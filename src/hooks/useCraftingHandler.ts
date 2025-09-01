@@ -2,10 +2,9 @@
 "use client";
 
 import { useCallback } from "react";
-import { craftItem } from "@/ai/flows/craft-item-flow";
 import type { GameState, CraftItemOutput, CraftItemInput } from "@/lib/types";
 import { useToast } from "./use-toast";
-import { useModelSelector } from "./use-model-selector";
+import { runFlow } from "@/lib/ai-actions";
 
 interface UseCraftingHandlerProps {
   gameState: GameState | null;
@@ -15,7 +14,6 @@ interface UseCraftingHandlerProps {
 
 export function useCraftingHandler({ gameState, setIsLoading, onStateUpdate }: UseCraftingHandlerProps) {
   const { toast } = useToast();
-  const { execute } = useModelSelector();
 
   const handleCrafting = useCallback(async (ingredients: string[]) => {
     if (!gameState) return;
@@ -30,7 +28,7 @@ export function useCraftingHandler({ gameState, setIsLoading, onStateUpdate }: U
             playerSkills: gameState.skills,
         };
 
-        const result = await execute<CraftItemInput, CraftItemOutput>(craftItem, craftInput);
+        const result = await runFlow<CraftItemInput, CraftItemOutput>('craftItemFlow', craftInput);
 
         let newInventory = [...gameState.inventory];
         
@@ -72,7 +70,7 @@ export function useCraftingHandler({ gameState, setIsLoading, onStateUpdate }: U
     } finally {
         setIsLoading(false);
     }
-  }, [gameState, setIsLoading, onStateUpdate, toast, execute]);
+  }, [gameState, setIsLoading, onStateUpdate, toast]);
 
   return { handleCrafting };
 }
