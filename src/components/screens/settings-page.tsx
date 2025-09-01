@@ -10,6 +10,7 @@ import { ImageGenerationSettings } from "@/components/settings/image-generation-
 import { GeminiApiKeys } from "@/components/settings/gemini-api-keys";
 import { DeepseekSettings } from "@/components/settings/deepseek-settings";
 import { LocalLlmSettings } from "@/components/settings/local-llm-settings";
+import { ModelGuidance } from "@/components/settings/model-guidance";
 
 export function SettingsPage() {
   const { isLoaded } = useSettingsContext();
@@ -41,6 +42,7 @@ export function SettingsPage() {
 
         <main className="space-y-8">
           <ThemeSettings />
+          <ModelGuidance />
           <ImageGenerationSettings />
           <GeminiApiKeys />
           <DeepseekSettings />
