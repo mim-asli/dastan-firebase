@@ -82,11 +82,11 @@ export function GameClient() {
                 isOpen={isDirectorChatOpen}
                 onClose={() => setIsDirectorChatOpen(false)}
             />
-            <div className="lg:grid lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_450px] w-full h-dvh">
+            <div className="lg:grid lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_450px] w-full h-dvh overflow-hidden">
                 {/* Main Content Area */}
-                <main className="flex flex-col h-full bg-background">
+                <main className="flex flex-col h-full bg-background overflow-hidden">
                     {/* Header */}
-                    <header className="flex justify-between items-center p-2 sm:p-4 border-b">
+                    <header className="flex justify-between items-center p-2 sm:p-4 border-b flex-shrink-0">
                         <h1 className="text-4xl font-headline text-primary tracking-widest uppercase">داستان</h1>
                         <div className="flex items-center gap-2">
                           <div className="lg:hidden">
@@ -159,7 +159,7 @@ export function GameClient() {
                     </div>
                     
                     {/* Interaction Panel - fixed at the bottom */}
-                    <div className="p-2 sm:p-4 border-t bg-card/50 sticky bottom-0">
+                    <div className="p-2 sm:p-4 border-t bg-card/50 flex-shrink-0">
                         <InteractionPanel 
                             choices={gameState.choices} 
                             onAction={handleAction} 
