@@ -10,7 +10,6 @@ import { ImageGenerationSettings } from "@/components/settings/image-generation-
 import { GeminiApiKeys } from "@/components/settings/gemini-api-keys";
 import { DeepseekSettings } from "@/components/settings/deepseek-settings";
 import { LocalLlmSettings } from "@/components/settings/local-llm-settings";
-import { AvalAiSettings } from "../settings/avalai-settings";
 
 export function SettingsPage() {
   const { isLoaded } = useSettingsContext();
@@ -45,7 +44,6 @@ export function SettingsPage() {
           <ImageGenerationSettings />
           <GeminiApiKeys />
           <DeepseekSettings />
-          <AvalAiSettings />
           <LocalLlmSettings />
         </main>
       </div>
