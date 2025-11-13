@@ -28,23 +28,30 @@ export async function runFlow<I, O>(
     body: JSON.stringify({ input, settings }),
   });
 
+  // Read the body as text first, as the body can only be consumed once.
+  const responseText = await response.text();
+
   if (!response.ok) {
-    const errorText = await response.text();
     let errorMessage = "یک خطای ناشناخته در ارتباط با سرور رخ داد.";
     try {
       // Try to parse it as JSON, as Genkit often sends structured errors
-      const errorData = JSON.parse(errorText);
+      const errorData = JSON.parse(responseText);
       errorMessage = errorData.error?.message || errorData.message || errorMessage;
     } catch (e) {
       // If parsing fails, the error response was likely not JSON. Use the raw text.
-      if (errorText) {
-        errorMessage = errorText;
+      if (responseText) {
+        errorMessage = responseText;
       }
     }
     throw new Error(errorMessage);
   }
 
-  const result = await response.json();
-  return result as O;
+  try {
+    // If the response was ok, parse the text as JSON.
+    const result = JSON.parse(responseText);
+    return result as O;
+  } catch (error) {
+    console.error("Failed to parse successful response as JSON:", error);
+    throw new Error("پاسخ دریافتی از سرور معتبر نبود.");
+  }
 }
-
