@@ -29,10 +29,22 @@ export async function runFlow<I, O>(
   });
 
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.error?.message || "یک خطای ناشناخته در ارتباط با سرور رخ داد.");
+    const errorText = await response.text();
+    let errorMessage = "یک خطای ناشناخته در ارتباط با سرور رخ داد.";
+    try {
+      // Try to parse it as JSON, as Genkit often sends structured errors
+      const errorData = JSON.parse(errorText);
+      errorMessage = errorData.error?.message || errorData.message || errorMessage;
+    } catch (e) {
+      // If parsing fails, the error response was likely not JSON. Use the raw text.
+      if (errorText) {
+        errorMessage = errorText;
+      }
+    }
+    throw new Error(errorMessage);
   }
 
   const result = await response.json();
   return result as O;
 }
+
