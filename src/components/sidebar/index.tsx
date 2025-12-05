@@ -37,11 +37,15 @@ export function Sidebar() {
       <div className="flex-grow h-full overflow-hidden">
         {availableTabs.map((tab) => (
           <TabsContent key={tab.value} value={tab.value} className="h-full m-0">
-             <ScrollArea className="h-full">
-                <div className="pr-2">
-                    <tab.component />
-                </div>
-             </ScrollArea>
+             {tab.value === 'map' ? (
+                <tab.component />
+             ) : (
+                <ScrollArea className="h-full">
+                    <div className="pr-2">
+                        <tab.component />
+                    </div>
+                </ScrollArea>
+             )}
           </TabsContent>
         ))}
       </div>

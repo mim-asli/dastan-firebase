@@ -156,7 +156,7 @@ const MapDisplayComponent = ({ locations, onFastTravel, currentLocation }: MapDi
                                     style={{ left: `${coords.x}px`, top: `${coords.y}px` }}
                                     onClick={(e) => {
                                         e.stopPropagation();
-                                        onFastTravel(`سفر سریع به ${loc}`);
+                                        onFastTravel(loc);
                                     }}
                                 >
                                     <div className="relative flex flex-col items-center cursor-pointer group">
