@@ -6,6 +6,7 @@ import { ArrowLeft, Cog, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSettingsContext } from "@/context/settings-context";
 import { ThemeSettings } from "@/components/settings/theme-settings";
+import { FontSettings } from "@/components/settings/font-settings";
 import { ImageGenerationSettings } from "@/components/settings/image-generation-settings";
 import { GeminiApiKeys } from "@/components/settings/gemini-api-keys";
 import { DeepseekSettings } from "@/components/settings/deepseek-settings";
@@ -42,6 +43,7 @@ export function SettingsPage() {
 
         <main className="space-y-8">
           <ThemeSettings />
+          <FontSettings />
           <ModelGuidance />
           <ImageGenerationSettings />
           <GeminiApiKeys />

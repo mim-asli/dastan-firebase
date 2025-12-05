@@ -172,6 +172,7 @@ export type DeepseekSettings = {
 
 export type AppSettings = {
   theme: 'dark' | 'light';
+  font: 'font-vazir';
   generateImages: boolean;
   showWelcomeGuide: boolean;
   geminiApiKeys: ApiKey[];

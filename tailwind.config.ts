@@ -19,9 +19,10 @@ const config = {
     },
     extend: {
       fontFamily: {
+        vazir: ['var(--font-vazir)', 'sans-serif'],
+        headline: ['var(--font-vazir)', 'sans-serif'],
         body: ['var(--font-vazir)', 'sans-serif'],
-        headline: ['var(--font-lalezar)', 'sans-serif'],
-        code: ['var(--font-space-grotesk)', 'monospace'],
+        code: ['var(--font-vazir)', 'monospace'],
       },
       colors: {
         border: "hsl(var(--border))",
