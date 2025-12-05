@@ -20,7 +20,7 @@ const config = {
     extend: {
       fontFamily: {
         body: ['var(--font-vazir)', 'sans-serif'],
-        headline: ['var(--font-space-grotesk)', 'sans-serif'],
+        headline: ['var(--font-lalezar)', 'sans-serif'],
         code: ['var(--font-space-grotesk)', 'monospace'],
       },
       colors: {
