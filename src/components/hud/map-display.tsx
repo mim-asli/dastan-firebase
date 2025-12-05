@@ -125,12 +125,10 @@ const MapDisplayComponent = ({ locations, onFastTravel, currentLocation }: MapDi
                     onTouchEnd={endDrag}
                 >
                     <div 
-                        className="absolute top-0 left-0"
+                        className="absolute top-0 left-0 bg-cover"
                         style={{
                             width: `${MAP_WIDTH}px`,
                             height: `${MAP_HEIGHT}px`,
-                            backgroundImage: 'url(https://picsum.photos/seed/mapbg/2048/1536)',
-                            backgroundSize: 'cover',
                             transform: `translate(${viewState.x}px, ${viewState.y}px) scale(${viewState.zoom})`,
                             transformOrigin: 'top left',
                         }}
@@ -157,6 +155,7 @@ const MapDisplayComponent = ({ locations, onFastTravel, currentLocation }: MapDi
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         onFastTravel(loc);
+
                                     }}
                                 >
                                     <div className="relative flex flex-col items-center cursor-pointer group">
@@ -206,3 +205,5 @@ const MapDisplayComponent = ({ locations, onFastTravel, currentLocation }: MapDi
 
 // Wrap with memo to prevent unnecessary re-renders
 export const MapDisplay = memo(MapDisplayComponent);
+
+    
