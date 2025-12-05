@@ -1,6 +1,7 @@
 
 import { appRoute } from "@genkit-ai/next";
+import { generateNextTurnFlow } from "@/ai/flows/generate-next-turn";
 
-// All flows have been removed as per user request.
-
-export const POST = appRoute();
+export const POST = appRoute({
+    flows: [generateNextTurnFlow],
+});

@@ -2,5 +2,7 @@
 import { config } from 'dotenv';
 config();
 
-// All flows have been removed as per user request.
+import { generateNextTurnFlow } from './flows/generate-next-turn';
+import { ai } from './genkit';
 
+ai.flow('generateNextTurnFlow', generateNextTurnFlow);

@@ -2,9 +2,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { generateNextTurnFlow } from "@/ai/flows/generate-next-turn";
-import { manageCombatScenarioFlow } from "@/ai/flows/manage-combat-scenario";
-import type { GameState, GenerateNextTurnInput, GenerateNextTurnOutput, ManageCombatScenarioInput, ManageCombatScenarioOutput } from "@/lib/types";
+import type { GameState, GenerateNextTurnInput, GenerateNextTurnOutput } from "@/lib/types";
 import { useToast } from "./use-toast";
 import { runFlow } from "@/lib/ai-actions";
 
@@ -42,67 +40,34 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
 
         try {
             let nextState;
-            if (currentState.isCombat) {
-                const combatInput: ManageCombatScenarioInput = {
-                    playerAction,
-                    playerState: currentState.playerState,
-                    enemies: currentState.enemies || [],
-                    combatLog: currentState.story.slice(-5),
-                };
-                const combatResult = await runFlow<ManageCombatScenarioInput, ManageCombatScenarioOutput>('manageCombatScenarioFlow', combatInput);
+            // For now, we only handle the main story generation. Combat will be re-added later.
+            const gameStateForAI = JSON.stringify(currentState);
+            const nextTurnInput: GenerateNextTurnInput = {
+                gameState: gameStateForAI,
+                playerAction,
+                difficulty: currentState.difficulty,
+                gmPersonality: currentState.gmPersonality,
+            };
+            const nextTurn = await runFlow<GenerateNextTurnInput, GenerateNextTurnOutput>('generateNextTurnFlow', nextTurnInput);
 
-                const { turnNarration, updatedPlayerState, updatedEnemies, choices, isCombatOver, rewards } = combatResult;
-
-                const newStory = [...optimisticState.story, turnNarration];
-                let newInventory = [...currentState.inventory];
-
-                if (isCombatOver) {
-                    newStory.push("مبارزه تمام شد.");
-                    if (rewards && rewards.items && rewards.items.length > 0) {
-                        newInventory = [...newInventory, ...rewards.items];
-                        const rewardText = `شما به دست آوردید: ${rewards.items.join(', ')}`;
-                        newStory.push(rewardText);
-                        toast({ title: "غنائم جنگی!", description: rewardText });
-                    }
-                }
-                
-                nextState = {
-                    ...currentState,
-                    story: newStory,
-                    playerState: updatedPlayerState,
-                    enemies: updatedEnemies,
-                    choices: isCombatOver ? ["ادامه بده..."] : choices,
-                    isCombat: !isCombatOver,
-                    inventory: newInventory,
-                };
-
-            } else {
-                const gameStateForAI = JSON.stringify(currentState);
-                const nextTurnInput: GenerateNextTurnInput = {
-                    gameState: gameStateForAI,
-                    playerAction,
-                    difficulty: currentState.difficulty,
-                    gmPersonality: currentState.gmPersonality,
-                };
-                const nextTurn = await runFlow<GenerateNextTurnInput, GenerateNextTurnOutput>('generateNextTurnFlow', nextTurnInput);
-
-                if (nextTurn.imagePrompt) {
-                    onImagePrompt(nextTurn.imagePrompt);
-                }
-
-                if (nextTurn.newCharacter) toast({ title: "شخصیت جدید", description: `شما با ${nextTurn.newCharacter} ملاقات کردید.` });
-                if (nextTurn.newQuest) toast({ title: "مأموریت جدید", description: nextTurn.newQuest });
-                if (nextTurn.newLocation) toast({ title: "مکان جدید کشف شد", description: `شما ${nextTurn.newLocation} را پیدا کردید.` });
-
-                const { story: newStory, ...restOfNextTurn } = nextTurn;
-
-                nextState = {
-                    ...currentState,
-                    ...restOfNextTurn,
-                    story: [isInitialTurn ? newStory : [...optimisticState.story, newStory]].flat(),
-                    gameStarted: true,
-                };
+            if (nextTurn.imagePrompt) {
+                // We'll re-enable this later.
+                // onImagePrompt(nextTurn.imagePrompt);
             }
+
+            if (nextTurn.newCharacter) toast({ title: "شخصیت جدید", description: `شما با ${nextTurn.newCharacter} ملاقات کردید.` });
+            if (nextTurn.newQuest) toast({ title: "مأموریت جدید", description: nextTurn.newQuest });
+            if (nextTurn.newLocation) toast({ title: "مکان جدید کشف شد", description: `شما ${nextTurn.newLocation} را پیدا کردید.` });
+
+            const { story: newStory, ...restOfNextTurn } = nextTurn;
+
+            nextState = {
+                ...currentState,
+                ...restOfNextTurn,
+                story: [isInitialTurn ? newStory : [...optimisticState.story, newStory]].flat(),
+                gameStarted: true,
+            };
+            
 
             if (nextState.playerState.health <= 0) {
                 nextState = handleGameOver(nextState);
@@ -114,8 +79,8 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
             console.error("Error processing player action:", error);
             
             let description = error.message || "یک خطای ناشناخته در هنگام پردازش اقدام شما رخ داد. لطفاً دوباره تلاش کنید.";
-             if (error.message.includes("No model available")) {
-                 description = "هیچ مدل هوش مصنوعی برای پردازش درخواست شما در دسترس نیست. لطفاً تنظیمات را بررسی کنید."
+             if (error.message.includes("API key not valid")) {
+                 description = "کلید API شما معتبر نیست. لطفاً آن را در صفحه تنظیمات بررسی کنید."
              }
             
             toast({
