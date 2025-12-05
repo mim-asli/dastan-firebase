@@ -3,7 +3,7 @@
 
 import { BrainCircuit } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { Accordion } from "../ui/accordion";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GeminiApiKeys } from "./gemini-api-keys";
 import { LocalLlmSettings } from "./local-llm-settings";
 
@@ -18,10 +18,14 @@ export function AIProviderSettings() {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Accordion type="single" collapsible className="w-full" defaultValue="gemini">
+                <Tabs defaultValue="gemini" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2">
+                        <TabsTrigger value="gemini">Google Gemini</TabsTrigger>
+                        <TabsTrigger value="local-llm">مدل زبان محلی</TabsTrigger>
+                    </TabsList>
                     <GeminiApiKeys />
                     <LocalLlmSettings />
-                </Accordion>
+                </Tabs>
             </CardContent>
         </Card>
     )

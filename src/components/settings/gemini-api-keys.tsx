@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Loader2, Trash2, Plus, Key, CheckCircle, AlertTriangle, Wand, CircleDashed } from 'lucide-react';
+import { Loader2, Trash2, Plus, CheckCircle, AlertTriangle, CircleDashed } from 'lucide-react';
 import type { ApiKey } from '@/lib/types';
 import {
   Tooltip,
@@ -13,7 +13,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useSettingsContext } from "@/context/settings-context";
-import { AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { TabsContent } from '../ui/tabs';
 import { runFlow } from '@/lib/ai-actions';
 import { useToast } from '@/hooks/use-toast';
 
@@ -96,69 +96,67 @@ export function GeminiApiKeys() {
   }
 
   return (
-    <AccordionItem value="gemini">
-      <AccordionTrigger className="text-lg font-semibold flex items-center gap-3">
-        <Wand className="w-5 h-5 text-blue-500" />
-        Google Gemini
-      </AccordionTrigger>
-      <AccordionContent className="pt-4 space-y-6">
-        <div className="text-sm text-muted-foreground">
-            موتور اصلی تولید داستان. می‌توانید چندین کلید برای چرخش خودکار اضافه کنید.
-        </div>
-        <div className="space-y-4">
-          <TooltipProvider>
-            {settings.geminiApiKeys.map(key => (
-              <div key={key.id} className="flex items-center gap-2">
-                <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button size="icon" variant="ghost" className="text-muted-foreground">
-                            {isTesting === key.id ? <Loader2 className="animate-spin" /> : getStatusIcon(key.status)}
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent><p>وضعیت: {key.status}</p></TooltipContent>
-                </Tooltip>
-                <Input
-                  type="password"
-                  value={key.value}
-                  onChange={e => handleUpdateKey(key.id, e.target.value)}
-                  placeholder="AIza..."
-                  className="font-mono flex-grow"
-                />
-                <Button onClick={() => handleTestKey(key)} disabled={!!isTesting}>
-                  تست
-                </Button>
-                <Tooltip>
+    <TabsContent value="gemini" className="pt-6 space-y-6">
+      <div className="text-sm text-muted-foreground">
+          موتور اصلی تولید داستان. می‌توانید چندین کلید برای چرخش خودکار اضافه کنید.
+          یک کلید API از <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="text-primary underline">Google AI Studio</a> دریافت کنید.
+      </div>
+      <div className="space-y-4">
+        <TooltipProvider>
+          {settings.geminiApiKeys.map(key => (
+            <div key={key.id} className="flex items-center gap-2">
+              <Tooltip>
                   <TooltipTrigger asChild>
-                    <Button
-                      size="icon"
-                      variant={key.enabled ? "default" : "outline"}
-                      onClick={() => handleToggleEnable(key.id)}
-                    >
-                      {key.enabled ? 'فعال' : 'غیرفعال'}
-                    </Button>
+                      <Button size="icon" variant="ghost" className="text-muted-foreground">
+                          {isTesting === key.id ? <Loader2 className="animate-spin" /> : getStatusIcon(key.status)}
+                      </Button>
                   </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{key.enabled ? "این کلید در حال استفاده است." : "این کلید استفاده نمی‌شود."}</p>
-                  </TooltipContent>
-                </Tooltip>
-                <Button size="icon" variant="destructive" onClick={() => handleRemoveKey(key.id)}>
-                  <Trash2 />
-                </Button>
-              </div>
-            ))}
-          </TooltipProvider>
-        </div>
+                  <TooltipContent><p>وضعیت: {key.status}</p></TooltipContent>
+              </Tooltip>
+              <Input
+                type="password"
+                value={key.value}
+                onChange={e => handleUpdateKey(key.id, e.target.value)}
+                placeholder="AIza..."
+                className="font-mono flex-grow"
+                dir="ltr"
+              />
+              <Button onClick={() => handleTestKey(key)} disabled={!!isTesting} variant="outline">
+                تست
+              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    variant="outline"
+                    onClick={() => handleToggleEnable(key.id)}
+                    className={key.enabled ? 'text-primary border-primary' : 'text-muted-foreground'}
+                  >
+                   {key.enabled ? 'فعال' : 'غیرفعال'}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{key.enabled ? "این کلید در حال استفاده است." : "این کلید استفاده نمی‌شود."}</p>
+                </TooltipContent>
+              </Tooltip>
+              <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-destructive" onClick={() => handleRemoveKey(key.id)}>
+                <Trash2 />
+              </Button>
+            </div>
+          ))}
+        </TooltipProvider>
+      </div>
 
-        <div className="flex gap-2">
-          <Input
-            value={newKey}
-            onChange={e => setNewKey(e.target.value)}
-            placeholder="یک کلید API جدید اضافه کنید"
-            onKeyDown={(e) => e.key === 'Enter' && handleAddKey()}
-          />
-          <Button onClick={handleAddKey}><Plus className="ml-1"/> افزودن</Button>
-        </div>
-      </AccordionContent>
-    </AccordionItem>
+      <div className="flex gap-2 border-t pt-4">
+        <Input
+          value={newKey}
+          onChange={e => setNewKey(e.target.value)}
+          placeholder="یک کلید API جدید اضافه کنید"
+          onKeyDown={(e) => e.key === 'Enter' && handleAddKey()}
+          dir="ltr"
+        />
+        <Button onClick={handleAddKey}><Plus className="ml-1"/> افزودن</Button>
+      </div>
+    </TabsContent>
   );
 }

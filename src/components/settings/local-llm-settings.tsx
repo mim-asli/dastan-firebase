@@ -15,7 +15,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useSettingsContext } from "@/context/settings-context";
-import { AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { TabsContent } from '../ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { runFlow } from '@/lib/ai-actions';
 
@@ -64,67 +64,61 @@ export function LocalLlmSettings() {
   }
 
   return (
-    <AccordionItem value="local-llm">
-      <AccordionTrigger className="text-lg font-semibold flex items-center gap-3">
-        <Server className="w-5 h-5 text-green-500" />
-        مدل زبان محلی (Local LLM)
-      </AccordionTrigger>
-      <AccordionContent className="pt-4 space-y-6">
-        <div className="text-sm text-muted-foreground">
-          از یک مدل زبان بزرگ که روی کامپیوتر خودتان اجرا می‌شود (با استفاده از ابزارهایی مانند Ollama یا LM Studio) استفاده کنید.
-        </div>
-        <div className="flex items-center space-x-2 space-x-reverse">
-          <Switch
-            id="local-llm-enabled"
-            checked={settings.localLlm.enabled}
-            onCheckedChange={(checked) => handleUpdate({ enabled: checked })}
-          />
-          <Label htmlFor="local-llm-enabled">فعال‌سازی مدل محلی</Label>
-        </div>
-        
-        <div className="space-y-2">
-            <Label htmlFor="local-llm-endpoint">آدرس سرور (Endpoint)</Label>
-            <div className="flex items-center gap-2">
-              <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                        <Button size="icon" variant="ghost" className="text-muted-foreground">
-                            {isTesting ? <Loader2 className="animate-spin" /> : getStatusIcon()}
-                        </Button>
-                    </TooltipTrigger>
-                    <TooltipContent><p>وضعیت: {testStatus}</p></TooltipContent>
-                  </Tooltip>
-              </TooltipProvider>
-              <Input
-                  id="local-llm-endpoint"
-                  value={settings.localLlm.endpoint}
-                  onChange={e => handleUpdate({ endpoint: e.target.value })}
-                  placeholder="http://localhost:11434"
-                  disabled={!settings.localLlm.enabled}
-                  className="font-mono"
-                  dir="ltr"
-              />
-              <Button onClick={handleTestConnection} disabled={!settings.localLlm.enabled || isTesting}>
-                  تست اتصال
-              </Button>
-            </div>
-        </div>
+    <TabsContent value="local-llm" className="pt-6 space-y-6">
+      <div className="text-sm text-muted-foreground">
+        از یک مدل زبان بزرگ که روی کامپیوتر خودتان اجرا می‌شود (با استفاده از ابزارهایی مانند <a href="https://ollama.com/" target="_blank" rel="noopener noreferrer" className="text-primary underline">Ollama</a> یا LM Studio) استفاده کنید.
+      </div>
+      <div className="flex items-center space-x-2 space-x-reverse">
+        <Switch
+          id="local-llm-enabled"
+          checked={settings.localLlm.enabled}
+          onCheckedChange={(checked) => handleUpdate({ enabled: checked })}
+        />
+        <Label htmlFor="local-llm-enabled">فعال‌سازی مدل محلی</Label>
+      </div>
+      
+      <div className="space-y-2">
+          <Label htmlFor="local-llm-endpoint">آدرس سرور (Endpoint)</Label>
+          <div className="flex items-center gap-2">
+            <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                      <Button size="icon" variant="ghost" className="text-muted-foreground">
+                          {isTesting ? <Loader2 className="animate-spin" /> : getStatusIcon()}
+                      </Button>
+                  </TooltipTrigger>
+                  <TooltipContent><p>وضعیت: {testStatus}</p></TooltipContent>
+                </Tooltip>
+            </TooltipProvider>
+            <Input
+                id="local-llm-endpoint"
+                value={settings.localLlm.endpoint}
+                onChange={e => handleUpdate({ endpoint: e.target.value })}
+                placeholder="http://localhost:11434"
+                disabled={!settings.localLlm.enabled}
+                className="font-mono flex-grow"
+                dir="ltr"
+            />
+            <Button onClick={handleTestConnection} disabled={!settings.localLlm.enabled || isTesting} variant="outline">
+                تست اتصال
+            </Button>
+          </div>
+      </div>
 
-        <div className="flex items-center space-x-2 space-x-reverse pt-4 border-t">
-          <Switch
-            id="local-llm-prioritize"
-            checked={settings.localLlm.prioritize}
-            onCheckedChange={(checked) => handleUpdate({ prioritize: checked })}
-            disabled={!settings.localLlm.enabled}
-          />
-          <Label htmlFor="local-llm-prioritize">
-            اولویت دادن به مدل محلی
-          </Label>
-        </div>
-        <p className="text-xs text-muted-foreground -mt-4">
-            اگر این گزینه فعال باشد و مدل محلی در دسترس باشد، همیشه به جای مدل‌های ابری (Gemini) از آن استفاده خواهد شد.
-        </p>
-      </AccordionContent>
-    </AccordionItem>
+      <div className="flex items-center space-x-2 space-x-reverse pt-4 border-t">
+        <Switch
+          id="local-llm-prioritize"
+          checked={settings.localLlm.prioritize}
+          onCheckedChange={(checked) => handleUpdate({ prioritize: checked })}
+          disabled={!settings.localLlm.enabled}
+        />
+        <Label htmlFor="local-llm-prioritize">
+          اولویت دادن به مدل محلی
+        </Label>
+      </div>
+      <p className="text-xs text-muted-foreground -mt-4">
+          اگر این گزینه فعال باشد و مدل محلی در دسترس باشد، همیشه به جای مدل‌های ابری (Gemini) از آن استفاده خواهد شد.
+      </p>
+    </TabsContent>
   );
 }
