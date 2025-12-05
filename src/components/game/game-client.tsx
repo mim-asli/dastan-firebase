@@ -35,6 +35,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { useGameContext } from "@/context/game-context";
+import { useSettingsContext } from "@/context/settings-context";
 
 export function GameClient() {
     const { 
@@ -44,20 +45,33 @@ export function GameClient() {
         currentImage,
         isImageLoading,
     } = useGameContext();
+    const { settings, updateSettings } = useSettingsContext();
+
     const [isDirectorChatOpen, setIsDirectorChatOpen] = useState(false);
-    const [showWelcomeGuide, setShowWelcomeGuide] = useState(false);
+    const [isWelcomeGuideVisible, setIsWelcomeGuideVisible] = useState(false);
 
     useEffect(() => {
-        // Show guide on first turn of a new game
-        if (gameState && gameState.worldState.day === 1 && gameState.story.length <= 2) {
-            setShowWelcomeGuide(true);
+        // Show guide on first turn of a new game only if the setting is enabled
+        if (gameState && gameState.worldState.day === 1 && gameState.story.length <= 2 && settings.showWelcomeGuide) {
+            setIsWelcomeGuideVisible(true);
+        } else {
+            setIsWelcomeGuideVisible(false);
         }
-    }, [gameState]);
+    }, [gameState, settings.showWelcomeGuide]);
+
+    const handleCloseWelcomeGuide = (dontShowAgain: boolean) => {
+        setIsWelcomeGuideVisible(false);
+        if (dontShowAgain) {
+            updateSettings(draft => {
+                draft.showWelcomeGuide = false;
+            });
+        }
+    }
   
     if (!gameState) {
         return (
              <div className="flex flex-col items-center justify-center min-h-screen bg-background text-foreground p-4">
-                <Loader2 className="w-16 h-16 animate-spin text-primary" />
+                <Loader2 className="w-16 h-16 text-primary animate-spin" />
                 <p className="mt-4 text-muted-foreground">در حال آماده سازی بازی...</p>
             </div>
         )
@@ -143,7 +157,7 @@ export function GameClient() {
 
                     {/* Story Display - takes up remaining space and scrolls */}
                     <div className="flex-grow overflow-y-auto relative">
-                        {showWelcomeGuide && <WelcomeGuide onClose={() => setShowWelcomeGuide(false)} />}
+                        {isWelcomeGuideVisible && <WelcomeGuide onClose={handleCloseWelcomeGuide} />}
                         <div className="relative h-full">
                             <StoryDisplay 
                                 storySegments={gameState.story} 

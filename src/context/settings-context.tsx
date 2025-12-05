@@ -10,6 +10,7 @@ const SETTINGS_KEY = 'dastan-settings';
 export const defaultSettings: AppSettings = {
   theme: 'dark',
   generateImages: false,
+  showWelcomeGuide: true,
   geminiApiKeys: [],
   localLlm: {
     enabled: false,
