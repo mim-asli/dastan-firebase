@@ -6,4 +6,6 @@ import { testLocalLlm } from "@/ai/flows/test-local-llm-flow";
 
 export const POST = appRoute({
     flows: [generateNextTurnFlow, testApiKey, testLocalLlm],
+    // This is required to support the pass-through of API keys.
+    allowKeys: true,
 });

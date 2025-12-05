@@ -125,3 +125,9 @@ export type AppSettings = {
   geminiApiKeys: ApiKey[];
   localLlm: LocalLlmSettings;
 };
+
+// --- AI Model Configuration ---
+export type ModelConfig = 
+    | { provider: 'gemini'; apiKey: string }
+    | { provider: 'local'; endpoint: string }
+    | null;

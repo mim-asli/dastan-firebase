@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import type { GameState, GenerateNextTurnInput, GenerateNextTurnOutput } from "@/lib/types";
 import { useToast } from "./use-toast";
 import { runFlow } from "@/lib/ai-actions";
+import { useModelSelector } from "./use-model-selector";
 
 export const PLAYER_ACTION_PREFIX = "> ";
 
@@ -16,6 +17,7 @@ interface UseGameActionsProps {
 
 export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: UseGameActionsProps) {
     const { toast } = useToast();
+    const modelConfig = useModelSelector();
 
     const handleGameOver = useCallback((state: GameState): GameState => {
         const finalState = { ...state, isGameOver: true, isLoading: false, choices: [] };
@@ -26,6 +28,15 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
     }, []);
     
     const processPlayerAction = useCallback(async (playerAction: string, currentState: GameState) => {
+        if (!modelConfig) {
+            toast({
+                variant: "destructive",
+                title: "پیکربندی هوش مصنوعی یافت نشد",
+                description: "لطفاً یک کلید API برای Gemini اضافه کنید یا مدل محلی را در تنظیمات فعال کنید.",
+            });
+            return;
+        }
+
         const isInitialTurn = !currentState.gameStarted;
         const formattedPlayerAction = isInitialTurn ? playerAction : `${PLAYER_ACTION_PREFIX}${playerAction}`;
         
@@ -48,7 +59,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                 difficulty: currentState.difficulty,
                 gmPersonality: currentState.gmPersonality,
             };
-            const nextTurn = await runFlow<GenerateNextTurnInput, GenerateNextTurnOutput>('generateNextTurnFlow', nextTurnInput);
+            const nextTurn = await runFlow<GenerateNextTurnInput, GenerateNextTurnOutput>('generateNextTurnFlow', nextTurnInput, modelConfig);
 
             if (nextTurn.imagePrompt) {
                 // We'll re-enable this later.
@@ -92,7 +103,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
         } finally {
             setIsLoading(false);
         }
-    }, [setIsLoading, onStateUpdate, onImagePrompt, toast, handleGameOver]);
+    }, [setIsLoading, onStateUpdate, onImagePrompt, toast, handleGameOver, modelConfig]);
 
     return { processPlayerAction };
 }

@@ -1,15 +1,22 @@
 
 'use server';
 
-import { ai } from '@/ai/genkit';
+import { ai, getModel } from '@/ai/genkit';
 import {
     PlayerStateSchema,
     WorldStateSchema,
     ActiveEffectSchema,
     EnemySchema,
 } from '@/lib/schemas';
-import type { GenerateNextTurnInput, GenerateNextTurnOutput } from '@/lib/types';
+import type { GenerateNextTurnInput, GenerateNextTurnOutput, ModelConfig } from '@/lib/types';
 import { z } from 'zod';
+
+const GenerateNextTurnFlowInputSchema = z.object({
+    gameState: z.string(),
+    playerAction: z.string(),
+    difficulty: z.string(),
+    gmPersonality: z.string(),
+});
 
 const GenerateNextTurnOutputSchema = z.object({
     story: z.string().describe("The next segment of the story. This should be a descriptive and engaging narrative that continues from the player's action. It must be written in Persian."),
@@ -33,14 +40,23 @@ const GenerateNextTurnOutputSchema = z.object({
     imagePrompt: z.string().optional().describe("If a visually significant event occurs, provide a concise, dramatic, and descriptive prompt for an image generation model (in English). Example: 'A lone warrior stands on a cliff overlooking a stormy sea, dark fantasy, cinematic lighting.'"),
 });
 
-const prompt = ai.definePrompt({
-    name: 'generateNextTurnPrompt',
-    input: { schema: z.object({ gameState: z.string(), playerAction: z.string(), difficulty: z.string(), gmPersonality: z.string() }) },
-    output: { schema: GenerateNextTurnOutputSchema },
-    prompt: `You are the Game Master for a text-based RPG. Your personality is: {{{gmPersonality}}}. The game's difficulty is set to: {{{difficulty}}}.
-The player's action is: "{{{playerAction}}}".
+export const generateNextTurnFlow = ai.defineFlow(
+    {
+        name: 'generateNextTurnFlow',
+        inputSchema: z.object({ 
+            input: GenerateNextTurnFlowInputSchema,
+            modelConfig: z.any().optional(), // Allow modelConfig to be passed
+        }),
+        outputSchema: GenerateNextTurnOutputSchema,
+    },
+    async ({ input, modelConfig }) => {
+        const model = getModel(modelConfig as ModelConfig);
+
+        const llmResponse = await model.generate({
+            prompt: `You are the Game Master for a text-based RPG. Your personality is: ${input.gmPersonality}. The game's difficulty is set to: ${input.difficulty}.
+The player's action is: "${input.playerAction}".
 The current game state is:
-{{{gameState}}}
+${input.gameState}
 
 Your task is to generate the next turn of the game.
 1.  Write a compelling story segment in Persian that continues the narrative based on the player's action and the current state.
@@ -51,27 +67,17 @@ Your task is to generate the next turn of the game.
 6.  Update the world state (time, weather).
 7.  If a visually interesting moment happens, create a prompt for an image generator (in English).
 8.  Strictly follow the output schema.
-`
-});
-
-export const generateNextTurnFlow = ai.defineFlow(
-    {
-        name: 'generateNextTurnFlow',
-        inputSchema: z.object({
-            gameState: z.string(),
-            playerAction: z.string(),
-            difficulty: z.string(),
-            gmPersonality: z.string(),
-        }),
-        outputSchema: GenerateNextTurnOutputSchema,
-    },
-    async (input) => {
-        const { output } = await prompt(input);
-        return output!;
+`,
+            output: {
+                format: 'json',
+                schema: GenerateNextTurnOutputSchema,
+            },
+        });
+        
+        const output = llmResponse.output();
+        if (!output) {
+            throw new Error("The AI model did not return a valid output.");
+        }
+        return output;
     }
 );
-
-// Wrapper for client-side calling
-export async function generateNextTurn(input: GenerateNextTurnInput): Promise<GenerateNextTurnOutput> {
-    return generateNextTurnFlow(input);
-}
