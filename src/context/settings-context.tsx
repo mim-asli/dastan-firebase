@@ -12,6 +12,12 @@ export const defaultSettings: AppSettings = {
   font: 'font-vazir',
   generateImages: false,
   showWelcomeGuide: true,
+  geminiApiKeys: [],
+  localLlm: {
+    enabled: false,
+    endpoint: 'http://localhost:11434',
+    prioritize: false,
+  },
 };
 
 interface SettingsContextType {
@@ -35,6 +41,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const mergedSettings = {
             ...defaultSettings,
             ...parsed,
+            localLlm: { ...defaultSettings.localLlm, ...(parsed.localLlm || {}) },
         };
         setSettings(mergedSettings);
       } else {

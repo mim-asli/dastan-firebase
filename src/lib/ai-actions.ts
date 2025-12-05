@@ -1,11 +1,9 @@
 
 "use client"
 
-import { generateNextTurn } from "@/ai/flows/generate-next-turn";
-
 /**
  * This file contains client-side actions for interacting with the Genkit API route.
- * It abstracts the fetch calls and includes the necessary settings from context.
+ * It abstracts the fetch calls.
  */
 
 // A generic function to run any flow by its name (slug).
@@ -13,11 +11,19 @@ export async function runFlow<I, O>(
   slug: string,
   input: I
 ): Promise<O> {
-  // For now, we only have one flow. We can expand this later.
-  if (slug === 'generateNextTurnFlow') {
-    // @ts-ignore
-    return await generateNextTurn(input);
-  }
-  
-  throw new Error(`Flow "${slug}" not found.`);
+    const response = await fetch(`/api/genkit/${slug}`, {
+        method: 'POST',
+        headers: {
+        'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ input }),
+    });
+
+    if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Flow execution failed with status: ${response.status}`);
+    }
+
+    const result = await response.json();
+    return result.output;
 }

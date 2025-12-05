@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useSettingsContext } from "@/context/settings-context";
 import { ThemeSettings } from "@/components/settings/theme-settings";
 import { FontSettings } from "@/components/settings/font-settings";
+import { AIProviderSettings } from "../settings/ai-provider-settings";
 
 export function SettingsPage() {
   const { isLoaded } = useSettingsContext();
@@ -37,6 +38,7 @@ export function SettingsPage() {
         </header>
 
         <main className="space-y-8">
+          <AIProviderSettings />
           <ThemeSettings />
           <FontSettings />
         </main>

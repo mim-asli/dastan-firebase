@@ -22,6 +22,8 @@ export interface GenerateNextTurnInput {
     playerAction: string;
     difficulty: string;
     gmPersonality: string;
+    // This will be added later when we have a model selector
+    // preferredModel?: 'gemini' | 'local'; 
 }
 export interface GenerateNextTurnOutput {
     story: string;
@@ -44,53 +46,6 @@ export interface GenerateNextTurnOutput {
     activeEffects?: ActiveEffect[];
     imagePrompt?: string;
 }
-
-// Types for craft-item-flow.ts
-export interface CraftItemInput {
-    ingredients: string[];
-    playerSkills?: string[];
-}
-export interface CraftItemOutput {
-    success: boolean;
-    consumedItems: string[];
-    createdItem?: string;
-    message: string;
-}
-
-// Types for manage-combat-scenario.ts
-export interface ManageCombatScenarioInput {
-    playerAction: string;
-    playerState: PlayerState;
-    enemies: Enemy[];
-    combatLog?: string[];
-}
-export interface ManageCombatScenarioOutput {
-    turnNarration: string;
-    updatedPlayerState: PlayerState;
-    updatedEnemies: Enemy[];
-    choices: string[];
-    isCombatOver: boolean;
-    rewards?: {
-        items?: string[];
-        experience?: number;
-    };
-}
-
-// Types for query-game-director.ts
-export type DirectorMessage = {
-  role: 'user' | 'model';
-  content: string;
-};
-
-export interface QueryGameDirectorInput {
-    playerQuery: string;
-    gameState: string;
-    conversationHistory?: Array<DirectorMessage>;
-}
-export interface QueryGameDirectorOutput {
-    directorResponse: string;
-}
-
 
 // --- Client-Side State and Persistence Types ---
 
@@ -148,9 +103,25 @@ export interface HallOfFameEntry {
 
 // --- Application Settings Types ---
 
+export type ApiKey = {
+  id: string;
+  name: string;
+  value: string;
+  enabled: boolean;
+  status: 'valid' | 'invalid' | 'quota_exceeded' | 'unchecked';
+};
+
+export type LocalLlmSettings = {
+  enabled: boolean;
+  endpoint: string;
+  prioritize: boolean;
+};
+
 export type AppSettings = {
   theme: 'dark' | 'light';
   font: 'font-vazir';
   generateImages: boolean;
   showWelcomeGuide: boolean;
+  geminiApiKeys: ApiKey[];
+  localLlm: LocalLlmSettings;
 };
