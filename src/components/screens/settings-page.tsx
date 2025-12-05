@@ -7,10 +7,6 @@ import { Button } from "@/components/ui/button";
 import { useSettingsContext } from "@/context/settings-context";
 import { ThemeSettings } from "@/components/settings/theme-settings";
 import { FontSettings } from "@/components/settings/font-settings";
-import { DeepseekSettings } from "@/components/settings/deepseek-settings";
-import { LocalLlmSettings } from "@/components/settings/local-llm-settings";
-import { ModelGuidance } from "@/components/settings/model-guidance";
-import { ImageGenerationSettings } from "@/components/settings/image-generation-settings";
 
 export function SettingsPage() {
   const { isLoaded } = useSettingsContext();
@@ -43,10 +39,6 @@ export function SettingsPage() {
         <main className="space-y-8">
           <ThemeSettings />
           <FontSettings />
-          <ImageGenerationSettings />
-          <ModelGuidance />
-          <DeepseekSettings />
-          <LocalLlmSettings />
         </main>
       </div>
     </div>

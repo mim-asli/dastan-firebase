@@ -148,34 +148,9 @@ export interface HallOfFameEntry {
 
 // --- Application Settings Types ---
 
-export type ApiKey = {
-  id: string;
-  name: string;
-  value: string;
-  enabled: boolean;
-  status: 'valid' | 'invalid' | 'quota_exceeded' | 'unchecked';
-};
-
-export type LocalLlmSettings = {
-  enabled: boolean;
-  endpoint: string;
-  prioritize: boolean;
-};
-
-export type DeepseekSettings = {
-  enabled: boolean;
-  apiKey: string;
-  modelId: string;
-  prioritize: boolean;
-  endpoint: string;
-}
-
 export type AppSettings = {
   theme: 'dark' | 'light';
   font: 'font-vazir';
   generateImages: boolean;
   showWelcomeGuide: boolean;
-  geminiApiKeys: ApiKey[];
-  localLlm: LocalLlmSettings;
-  deepseek: DeepseekSettings;
 };

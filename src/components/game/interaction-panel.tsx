@@ -13,8 +13,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { useToast } from '@/hooks/use-toast';
-
 
 interface InteractionPanelProps {
   choices: string[];
@@ -24,7 +22,6 @@ interface InteractionPanelProps {
 
 export function InteractionPanel({ choices, onAction, isLoading }: InteractionPanelProps) {
   const [customInput, setCustomInput] = useState('');
-  const { toast } = useToast();
   const {
     isListening,
     transcript,
@@ -47,13 +44,6 @@ export function InteractionPanel({ choices, onAction, isLoading }: InteractionPa
       setCustomInput('');
     }
   };
-
-  const onDirectorChat = () => {
-    toast({
-        title: "ویژگی غیرفعال شد",
-        description: "تمام قابلیت های هوش مصنوعی برای بازسازی حذف شده است.",
-    });
-  }
   
   return (
     <TooltipProvider>
