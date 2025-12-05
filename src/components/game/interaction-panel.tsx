@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Send, ChevronsLeft, Bot, Mic, MicOff, AlertCircle } from 'lucide-react';
+import { Send, ChevronsLeft, Mic, MicOff, AlertCircle } from 'lucide-react';
 import { useSpeechRecognition } from '@/hooks/use-speech-recognition';
 import {
   Tooltip,
@@ -13,17 +13,18 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { useToast } from '@/hooks/use-toast';
 
 
 interface InteractionPanelProps {
   choices: string[];
   onAction: (action: string) => void;
   isLoading: boolean;
-  onDirectorChat: () => void;
 }
 
-export function InteractionPanel({ choices, onAction, isLoading, onDirectorChat }: InteractionPanelProps) {
+export function InteractionPanel({ choices, onAction, isLoading }: InteractionPanelProps) {
   const [customInput, setCustomInput] = useState('');
+  const { toast } = useToast();
   const {
     isListening,
     transcript,
@@ -46,6 +47,13 @@ export function InteractionPanel({ choices, onAction, isLoading, onDirectorChat 
       setCustomInput('');
     }
   };
+
+  const onDirectorChat = () => {
+    toast({
+        title: "ویژگی غیرفعال شد",
+        description: "تمام قابلیت های هوش مصنوعی برای بازسازی حذف شده است.",
+    });
+  }
   
   return (
     <TooltipProvider>
@@ -70,24 +78,6 @@ export function InteractionPanel({ choices, onAction, isLoading, onDirectorChat 
           </div>
           <div className="mt-auto pt-2">
               <form onSubmit={handleCustomSubmit} className="flex gap-2">
-                  <Tooltip>
-                      <TooltipTrigger asChild>
-                          <Button
-                              type="button"
-                              size="icon"
-                              onClick={onDirectorChat}
-                              disabled={isLoading}
-                              variant="outline"
-                              className="bg-background/50 hover:bg-background/80"
-                          >
-                              <Bot />
-                              <span className="sr-only">گفتگو با کارگردان</span>
-                          </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                          <p>گفتگو با کارگردان بازی</p>
-                      </TooltipContent>
-                  </Tooltip>
                   <Input
                       placeholder={"چه کار می‌کنی؟"}
                       value={customInput}
@@ -141,4 +131,3 @@ export function InteractionPanel({ choices, onAction, isLoading, onDirectorChat 
     </TooltipProvider>
   );
 }
-

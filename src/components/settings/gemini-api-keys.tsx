@@ -16,7 +16,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { useSettingsContext } from "@/context/settings-context";
-import { testApiKey } from "@/ai/flows/test-api-key-flow";
+
+// The testApiKey flow has been removed.
+// import { testApiKey } from "@/ai/flows/test-api-key-flow";
 
 
 export function GeminiApiKeys() {
@@ -34,22 +36,13 @@ export function GeminiApiKeys() {
     };
 
     const handleTestKey = async (key: ApiKey) => {
-        setIsTesting(key.id);
-        try {
-            const result = await testApiKey(key.value);
-            setApiKeyStatus(key.id, result.status);
-        } catch (error) {
-            console.error("Failed to test API key:", error);
-            setApiKeyStatus(key.id, 'invalid');
-        } finally {
-            setIsTesting(null);
-        }
+        // AI functionality is being rebuilt.
+        alert("قابلیت تست کلید در حال بازسازی است.");
     };
 
     const handleTestAllKeys = () => {
-        settings.geminiApiKeys.forEach(key => {
-            if(key.enabled) handleTestKey(key);
-        });
+        // AI functionality is being rebuilt.
+        alert("قابلیت تست کلید در حال بازسازی است.");
     }
 
     const getStatusIcon = (status: ApiKey['status']) => {

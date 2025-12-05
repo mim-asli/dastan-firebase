@@ -9,7 +9,6 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Button } from '@/components/ui/button';
 import { useSettingsContext } from "@/context/settings-context";
-import { testDeepseekApiKey } from '@/ai/flows/test-deepseek-api-key-flow';
 import {
   Tooltip,
   TooltipContent,
@@ -26,38 +25,10 @@ export function DeepseekSettings() {
     const { toast } = useToast();
 
     const handleTest = async () => {
-        if (!settings.deepseek.apiKey || !settings.deepseek.endpoint) {
-            toast({
-                variant: "destructive",
-                title: "اطلاعات ناقص",
-                description: "لطفاً کلید API و آدرس Endpoint را وارد کنید.",
-            });
-            return;
-        }
-
-        setStatus('testing');
-        try {
-            const result = await testDeepseekApiKey({
-                apiKey: settings.deepseek.apiKey,
-                endpoint: settings.deepseek.endpoint,
-            });
-            setStatus(result.status);
-            if (result.status === 'invalid') {
-                toast({
-                    variant: "destructive",
-                    title: "تست ناموفق بود",
-                    description: result.error || "کلید API یا آدرس Endpoint نامعتبر است.",
-                });
-            }
-        } catch (error: any) {
-            console.error("Failed to test Deepseek API key:", error);
-            setStatus('invalid');
-            toast({
-                variant: "destructive",
-                title: "خطای تست",
-                description: error.message || "یک خطای ناشناخته در هنگام تست رخ داد.",
-            });
-        }
+        toast({
+            title: "ویژگی غیرفعال شد",
+            description: "تمام قابلیت های هوش مصنوعی برای بازسازی حذف شده است.",
+        });
     }
 
     const getStatusIcon = () => {

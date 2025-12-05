@@ -15,7 +15,7 @@ export function ImageGenerationSettings() {
             <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Image className="w-6 h-6 text-primary" /> تولید تصویر با هوش مصنوعی</CardTitle>
                 <CardDescription>
-                    به‌طور خودکار برای لحظات کلیدی داستان، تصاویر تولید کنید. (ممکن است هزینه اضافی داشته باشد)
+                    (این قابلیت در حال بازسازی است) به‌طور خودکار برای لحظات کلیدی داستان، تصاویر تولید کنید.
                 </CardDescription>
             </CardHeader>
             <CardContent>
@@ -25,6 +25,7 @@ export function ImageGenerationSettings() {
                         id="image-gen-enabled" 
                         checked={settings.generateImages} 
                         onCheckedChange={(checked) => updateSettings(draft => { draft.generateImages = checked; })} 
+                        disabled={true}
                     />
                 </div>
             </CardContent>

@@ -7,7 +7,6 @@ import { InteractionPanel } from "@/components/game/interaction-panel";
 import { Sidebar } from "@/components/sidebar";
 import { Button } from "@/components/ui/button";
 import { Loader2, AlertTriangle, LogOut, FilePlus, PanelLeftOpen } from "lucide-react";
-import { GameDirectorChat } from "./game-director-chat";
 import { WelcomeGuide } from "./welcome-guide";
 import {
   AlertDialog,
@@ -46,8 +45,7 @@ export function GameClient() {
         isImageLoading,
     } = useGameContext();
     const { settings, updateSettings } = useSettingsContext();
-
-    const [isDirectorChatOpen, setIsDirectorChatOpen] = useState(false);
+    
     const [isWelcomeGuideVisible, setIsWelcomeGuideVisible] = useState(false);
 
     useEffect(() => {
@@ -92,10 +90,6 @@ export function GameClient() {
   
   return (
         <TooltipProvider>
-            <GameDirectorChat 
-                isOpen={isDirectorChatOpen}
-                onClose={() => setIsDirectorChatOpen(false)}
-            />
             <div className="lg:grid lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_450px] w-full h-dvh overflow-hidden">
                 {/* Main Content Area */}
                 <main className="flex flex-col h-full bg-background overflow-hidden">
@@ -178,7 +172,6 @@ export function GameClient() {
                             choices={gameState.choices} 
                             onAction={handleAction} 
                             isLoading={gameState.isLoading}
-                            onDirectorChat={() => setIsDirectorChatOpen(true)}
                         />
                     </div>
                 </main>

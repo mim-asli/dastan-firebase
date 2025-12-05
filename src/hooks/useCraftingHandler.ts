@@ -2,10 +2,8 @@
 "use client";
 
 import { useCallback } from "react";
-import type { GameState, CraftItemOutput, CraftItemInput } from "@/lib/types";
+import type { GameState } from "@/lib/types";
 import { useToast } from "./use-toast";
-import { runFlow } from "@/lib/ai-actions";
-import { craftItemFlow } from "@/ai/flows/craft-item-flow";
 
 interface UseCraftingHandlerProps {
   gameState: GameState | null;
@@ -23,54 +21,22 @@ export function useCraftingHandler({ gameState, setIsLoading, onStateUpdate }: U
     const formattedPlayerAction = `> ترکیب کردن: ${ingredients.join('، ')}`;
     onStateUpdate({ ...gameState, story: [...gameState.story, formattedPlayerAction], isLoading: true }, false);
 
-    try {
-        const craftInput: CraftItemInput = {
-            ingredients,
-            playerSkills: gameState.skills,
-        };
+    toast({
+        variant: "destructive",
+        title: "ویژگی غیرفعال شد",
+        description: "تمام قابلیت های هوش مصنوعی برای بازسازی حذف شده است.",
+    });
 
-        const result = await runFlow<CraftItemInput, CraftItemOutput>('craftItemFlow', craftInput);
-
-        let newInventory = [...gameState.inventory];
-        
-        result.consumedItems.forEach(consumed => {
-            const index = newInventory.findIndex(item => item === consumed);
-            if (index > -1) {
-                newInventory.splice(index, 1);
-            }
-        });
-        
-        if (result.success && result.createdItem) {
-            newInventory.push(result.createdItem);
-        }
-        
+    setTimeout(() => {
         const updatedGameState: GameState = {
             ...gameState,
-            inventory: newInventory,
-            story: [...gameState.story, formattedPlayerAction, `[ساخت و ساز]: ${result.message}`],
+            story: [...gameState.story, formattedPlayerAction, `[ساخت و ساز]: قابلیت ساخت و ساز در حال حاضر غیرفعال است.`],
             isLoading: false,
         };
-
         onStateUpdate(updatedGameState, true);
-
-        toast({
-            title: result.success ? "ساخت و ساز موفق" : "ساخت و ساز ناموفق",
-            description: result.message,
-            variant: result.success ? "default" : "destructive",
-        });
-
-    } catch (error) {
-        console.error("Crafting error:", error);
-        toast({
-            variant: "destructive",
-            title: "خطای ساخت و ساز",
-            description: "یک خطای پیش‌بینی نشده در سیستم ساخت و ساز رخ داد.",
-        });
-        // Revert to previous state on error
-        onStateUpdate({ ...gameState, isLoading: false }, false);
-    } finally {
         setIsLoading(false);
-    }
+    }, 1000);
+
   }, [gameState, setIsLoading, onStateUpdate, toast]);
 
   return { handleCrafting };
