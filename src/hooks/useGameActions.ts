@@ -37,15 +37,16 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
             return;
         }
 
-        const isInitialTurn = !currentState.gameStarted;
-        const formattedPlayerAction = isInitialTurn ? playerAction : `${PLAYER_ACTION_PREFIX}${playerAction}`;
+        const isInitialTurn = currentState.story.length === 0;
+        const formattedPlayerAction = playerAction.startsWith('دستورالعمل‌های سناریو') ? playerAction : `${PLAYER_ACTION_PREFIX}${playerAction}`;
         
         setIsLoading(true);
 
         const optimisticState: GameState = {
              ...currentState,
              story: [...currentState.story, formattedPlayerAction],
-             choices: []
+             choices: [],
+             isLoading: true,
         }
         onStateUpdate(optimisticState, false);
 
@@ -59,11 +60,10 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                 difficulty: currentState.difficulty,
                 gmPersonality: currentState.gmPersonality,
             };
-            const nextTurn = await runFlow<GenerateNextTurnInput, GenerateNextTurnOutput>('generateNextTurnFlow', nextTurnInput, modelConfig);
+            const nextTurn = await runFlow<{input: GenerateNextTurnInput, modelConfig: any}, GenerateNextTurnOutput>('generateNextTurnFlow', {input: nextTurnInput, modelConfig});
 
             if (nextTurn.imagePrompt) {
-                // We'll re-enable this later.
-                // onImagePrompt(nextTurn.imagePrompt);
+                 onImagePrompt(nextTurn.imagePrompt);
             }
 
             if (nextTurn.newCharacter) toast({ title: "شخصیت جدید", description: `شما با ${nextTurn.newCharacter} ملاقات کردید.` });
@@ -99,6 +99,7 @@ export function useGameActions({ setIsLoading, onStateUpdate, onImagePrompt }: U
                 title: "خطای هوش مصنوعی",
                 description,
             });
+            // Revert to the state before the action was attempted
             onStateUpdate({...currentState, isLoading: false}, false);
         } finally {
             setIsLoading(false);
