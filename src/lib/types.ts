@@ -47,6 +47,20 @@ export interface GenerateNextTurnOutput {
     imagePrompt?: string;
 }
 
+// Types for craft-item-flow.ts
+export interface CraftItemInput {
+    ingredients: string[];
+    playerSkills: string[];
+}
+
+export interface CraftItemOutput {
+    success: boolean;
+    message: string;
+    createdItem?: string;
+    consumedItems: string[];
+}
+
+
 // --- Client-Side State and Persistence Types ---
 
 /**

@@ -1,13 +1,20 @@
 
 import { genkit, GenkitError } from 'genkit';
 import { googleAI } from '@genkit-ai/googleai';
+import { ollama } from '@genkit-ai/ollama';
 import type { ModelConfig } from '@/lib/types';
+import { defineTool } from 'genkit/tool';
+import { z } from 'zod';
 
 export const ai = genkit({
   plugins: [
     googleAI({
       // This is required for API key pass-through.
       allowJavascriptFunctions: true,
+    }),
+    ollama({
+        models: [{ name: 'gemma:2b' }],
+        serverAddress: 'http://127.0.0.1:11434',
     }),
   ],
   // We are running in a serverless environment, so we don't want to use the
@@ -27,11 +34,8 @@ export const ai = genkit({
  */
 export function getModel(config: ModelConfig) {
   if (config?.provider === 'local') {
-    // NOTE: The 'ollama' plugin was removed due to dependency conflicts.
-    // This functionality needs to be restored once the package is fixed.
-    throw new GenkitError({
-        status: 'UNIMPLEMENTED',
-        message: 'Local LLM provider is currently disabled due to a package conflict. Please use Gemini.',
+    return ollama('gemma:2b', {
+        serverAddress: config.endpoint,
     });
   }
   
