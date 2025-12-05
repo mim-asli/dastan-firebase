@@ -24,7 +24,8 @@ export async function runFlow<I, O>(
 
     if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || `Flow execution failed with status: ${response.status}`);
+        const errorMessage = errorData?.error?.message || errorData.error || `Flow execution failed with status: ${response.status}`;
+        throw new Error(errorMessage);
     }
 
     const result = await response.json();
