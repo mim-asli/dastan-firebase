@@ -38,9 +38,9 @@ export function SettingsPage() {
         </header>
 
         <main className="space-y-8">
-          <AIProviderSettings />
           <ThemeSettings />
           <FontSettings />
+          <AIProviderSettings />
         </main>
       </div>
     </div>
